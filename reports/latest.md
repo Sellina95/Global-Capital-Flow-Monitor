@@ -1,5 +1,5 @@
 # Global Capital Flow – Daily PM View
-**Date:** 2026-11-28
+**Date:** 2026-11-29
 **Data as of:** 2026-11-27
 
 GLOBAL CAPITAL FLOW MONITOR
