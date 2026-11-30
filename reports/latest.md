@@ -1,5 +1,5 @@
 # Global Capital Flow – Daily PM View
-**Date:** 2026-11-29
+**Date:** 2026-11-30
 **Data as of:** 2026-11-27
 
 GLOBAL CAPITAL FLOW MONITOR
@@ -25,7 +25,7 @@ Exposure Control      RECOVERY_REBRAKE
 Macro Allocation      SOFT_RISK_OFF_DISINFLATION
 
 2. EXECUTIVE VIEW
-The current strategic phase is HARD RISK-OFF. Liquidity is ↑ Improving, while flow is ⚡ BUILDING. Positioning Z is 0.05 and credit is Calm. The canonical portfolio decision is STRONG REDUCE with an 0% exposure ceiling.
+The current strategic phase is HARD RISK-OFF. Liquidity is ↑ Improving, while flow is ⚡ BUILDING. Positioning Z is 0.12 and credit is Calm. The canonical portfolio decision is STRONG REDUCE with an 0% exposure ceiling.
 Macro Narrative      TIGHTENING_GROWTH_SCARE
 Tactical Signal      REDUCE / DEFENSIVE
 
@@ -62,7 +62,7 @@ Leadership            BROAD
 Positioning           ELEVATED
 Squeeze Risk          MEDIUM
 Vol Structure         COMPRESSION
-Positioning Z         0.05
+Positioning Z         0.12
 Credit                Calm
 Credit Structure      CREDIT RISK-ON (risk appetite improving)
 Dealer Gamma          🔴 NEGATIVE GAMMA
