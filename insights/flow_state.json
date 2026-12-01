@@ -1,13 +1,13 @@
 {
-  "timestamp": "2026-11-30 18:42:25 KST",
-  "observation_date": "2026-11-30",
+  "timestamp": "2026-12-02 02:14:16 KST",
+  "observation_date": "2026-12-02",
   "flow_state": "CONFIRMED_FLOW",
   "flow_score": 6,
-  "prev_flow_state": "TRACE_BUILDING",
+  "prev_flow_state": "CONFIRMED_FLOW",
   "prev_flow_score": 6,
   "flow_delta": 0,
-  "persistence_days": 12,
-  "transition": "TRACE_BUILDING -> CONFIRMED_FLOW",
+  "persistence_days": 13,
+  "transition": "CONFIRMED_FLOW -> CONFIRMED_FLOW",
   "transition_note": "기관성 흐름이 높은 강도로 확인",
   "raw_flow_state": "⚡ BUILDING",
   "raw_flow_score": 6
