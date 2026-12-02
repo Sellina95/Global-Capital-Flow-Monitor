@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-02 02:14:16 KST",
+  "timestamp": "2026-12-03 07:36:11 KST",
   "status": "STABLE",
   "event_type": "NORMAL",
-  "spike_count": 0,
+  "spike_count": 1,
   "extreme_count": 0,
   "recommended_exposure": null,
   "portfolio_authority": false,
@@ -11,29 +11,29 @@
   "deadman_reason": "Normal intraday conditions",
   "assets": {
     "SPY": {
-      "zscore": -0.35,
-      "state": "NORMAL",
-      "pct_change": -0.19
+      "zscore": -2.32,
+      "state": "WATCH",
+      "pct_change": -0.16
     },
     "QQQ": {
-      "zscore": -0.23,
-      "state": "NORMAL",
-      "pct_change": -0.28
+      "zscore": -3.08,
+      "state": "ALERT",
+      "pct_change": -0.29
     },
     "VIX": {
-      "zscore": 0.69,
+      "zscore": 0.36,
       "state": "NORMAL",
-      "pct_change": -1.25
+      "pct_change": 0.66
     },
     "DXY": {
-      "zscore": -0.5,
-      "state": "NORMAL",
-      "pct_change": 0.06
+      "zscore": -2.05,
+      "state": "WATCH",
+      "pct_change": 0.0
     },
     "WTI": {
-      "zscore": 0.01,
+      "zscore": 0.14,
       "state": "NORMAL",
-      "pct_change": -0.69
+      "pct_change": 0.46
     }
   }
 }
