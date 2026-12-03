@@ -7227,6 +7227,26 @@ def sector_allocation_filter(market_data: Dict[str, Any]) -> str:
         # First initialization
         # ----------------------------------------------------
 
+        elif (
+            leveraging_required
+            and final_exposure > 0
+            and prev_exposure == 0
+            and bool(accepted_rank)
+            and sum(
+                float(v)
+                for v in accepted_target_weights.values()
+            ) == 0
+            and sum(raw_target_weights.values()) > 0
+        ):
+            # Allow eligible allocation after an all-cash state.
+            # Upstream risk limits remain authoritative.
+            accepted_rank = raw_rank
+            accepted_target_weights = dict(raw_target_weights)
+            pending_rank = ""
+            pending_count = 0
+            weights = dict(raw_target_weights)
+            rank_action = "CASH_RECOVERY_ACCEPT"
+
         elif not accepted_rank:
 
             accepted_rank = raw_rank
