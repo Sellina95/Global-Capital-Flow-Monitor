@@ -1,5 +1,5 @@
 # Global Capital Flow – Daily PM View
-**Date:** 2026-12-05
+**Date:** 2026-12-06
 **Data as of:** 2026-12-04
 
 GLOBAL CAPITAL FLOW MONITOR
@@ -18,9 +18,9 @@ LOW
 Strategic Risk Budget 61.0%
 Recommended Exposure  32.0%
 Exposure Ceiling      32.0%
-Allocated Equity      31.8%
-Tactical Reserve      0.2%
-Cash                  68.2%
+Allocated Equity      28.4%
+Tactical Reserve      3.6%
+Cash                  71.6%
 Exposure Control      NORMAL
 Macro Allocation      GROWTH_SCARE
 
@@ -113,13 +113,13 @@ Exposure Override     DISLOCATION → Sector Weight Only (No Exposure Change)
 
 6. PORTFOLIO ALLOCATION
 Exposure Ceiling      32.0%
-Allocated Equity      31.8%
-Tactical Reserve      0.2%
-Cash                  68.2%
+Allocated Equity      28.4%
+Tactical Reserve      3.6%
+Cash                  71.6%
 
 Sector Allocation
-Health Care              14.4%
 Consumer Staples         11.0%
+Health Care              11.0%
 Utilities                3.1%
 Communication Services   0.9%
 Energy                   0.8%
@@ -138,7 +138,7 @@ Vol Structure        COMPRESSION
 9. EXECUTION
 Sector | ETF | Weight | Action | Classification | Divergence
 Consumer Staples | XLP | 11.0% | ACCUMULATE | HIGH_CONVICTION_ALIGNED | ALIGNED
-Health Care | XLV | 14.4% | ACCUMULATE | HIGH_CONVICTION_ALIGNED | ALIGNED
+Health Care | XLV | 11.0% | ACCUMULATE | HIGH_CONVICTION_ALIGNED | ALIGNED
 Utilities | XLU | 3.1% | SMALL | ALIGNED | ALIGNED
 Communication Services | XLC | 0.9% | TACTICAL_ONLY | TACTICAL_MOMENTUM_ONLY | POSITIVE_DIVERGENCE
 Energy | XLE | 0.8% | TACTICAL_ONLY | TACTICAL_MOMENTUM_ONLY | POSITIVE_DIVERGENCE
