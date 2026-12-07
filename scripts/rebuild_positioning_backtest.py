@@ -45,9 +45,11 @@ def build_positioning_proxy() -> None:
     us10y_z = rolling_zscore(us10y)
     dxy_z = rolling_zscore(dxy)
 
-    # 운영 코드와 동일한 CTA 추세 규칙
-    ma50 = spy.rolling(50, min_periods=50).mean()
-    ma200 = spy.rolling(200, min_periods=200).mean()
+    # Calculate moving averages from actual observed SPY sessions.
+    # Reindex back to the original dates without fabricating prices.
+    observed_spy = spy.dropna()
+    ma50 = observed_spy.rolling(50, min_periods=50).mean().reindex(df.index)
+    ma200 = observed_spy.rolling(200, min_periods=200).mean().reindex(df.index)
 
     cta_score = pd.Series(0.0, index=df.index)
     cta_score += np.where(spy > ma50, 0.5, 0.0)
@@ -67,9 +69,10 @@ def build_positioning_proxy() -> None:
         "US10Y_POS_Z": us10y_z,
         "DXY_POS_Z": dxy_z,
 
-        # 과거 옵션 OI가 없으므로 운영 코드의 중립 fallback 사용
-        "DEALER_GAMMA_BIAS": 1.0,
-        "CTA_MOMENTUM_SCORE": cta_score.where(cta_ok.eq(1), 0.0),
+        # Historical Gamma was not observed: preserve missingness.
+        "DEALER_GAMMA_BIAS": np.nan,
+        # CTA is available only after both moving averages exist.
+        "CTA_MOMENTUM_SCORE": cta_score.where(cta_ok.eq(1), np.nan),
         "GAMMA_FETCH_OK": 0,
         "CTA_FETCH_OK": cta_ok,
     })

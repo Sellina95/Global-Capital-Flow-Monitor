@@ -371,8 +371,8 @@ def fetch_positioning_center():
                     "GAMMA_VIX_OBS_DATE"
                 )
         else:
-            print("   ⚠️ 이전 gamma 값 없음 → 중립값 1.0 사용")
-            results["DEALER_GAMMA_BIAS"] = 1.0
+            print("   ⚠️ 이전 gamma 값 없음 → UNAVAILABLE")
+            results["DEALER_GAMMA_BIAS"] = None
             results["GAMMA_VIX_OBS_DATE"] = None
 
     # --- [3] CTA Momentum (Trend Following) ---
@@ -435,8 +435,8 @@ def fetch_positioning_center():
             if last_row is not None:
                 results["CTA_OBS_DATE"] = last_row.get("CTA_OBS_DATE")
         else:
-            print("   ⚠️ 이전 CTA 값 없음 → 0.0 사용")
-            results["CTA_MOMENTUM_SCORE"] = 0.0
+            print("   ⚠️ 이전 CTA 값 없음 → UNAVAILABLE")
+            results["CTA_MOMENTUM_SCORE"] = None
             results["CTA_OBS_DATE"] = None
 
     # --- [4] 저장 ---

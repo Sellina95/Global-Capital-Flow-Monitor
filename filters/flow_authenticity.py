@@ -33,9 +33,9 @@ def flow_authenticity_filter(market_data: Dict[str, Any]) -> str:
     - 출력 전용 (Final Exposure 영향 없음)
     """
 
-    spx_pos = _to_float(market_data.get("SP500_POS_Z"))
-    gamma = _to_float(market_data.get("DEALER_GAMMA_BIAS"))
-    cta = _to_float(market_data.get("CTA_MOMENTUM_SCORE"))
+    spx_pos = _to_float(market_data.get("SP500_POS_Z"), None)
+    gamma = _to_float(market_data.get("DEALER_GAMMA_BIAS"), None)
+    cta = _to_float(market_data.get("CTA_MOMENTUM_SCORE"), None)
     vix = _to_float(market_data.get("VIX"))
     dxy = _to_float(market_data.get("DXY"))
 
@@ -110,17 +110,17 @@ def flow_authenticity_filter(market_data: Dict[str, Any]) -> str:
             )
 
     # 2) Positioning / squeeze risk
-    if spx_pos > 2:
+    if (spx_pos is not None and spx_pos > 2):
         positioning -= 2
-    elif spx_pos < 0:
+    elif (spx_pos is not None and spx_pos < 0):
         positioning += 1
 
-    if gamma > 1:
+    if (gamma is not None and gamma > 1):
         positioning -= 1
-    elif gamma < 0:
+    elif (gamma is not None and gamma < 0):
         positioning += 1
 
-    if cta > 0:
+    if (cta is not None and cta > 0):
         positioning += 1
 
     # 3) Credit confirmation

@@ -1708,6 +1708,12 @@ def load_positioning_df() -> pd.DataFrame:
         "CTA_MOMENTUM_SCORE",
         "GAMMA_FETCH_OK",
         "CTA_FETCH_OK",
+        "SP500_POS_OBS_DATE",
+        "US10Y_POS_OBS_DATE",
+        "DXY_POS_OBS_DATE",
+        "GAMMA_VIX_OBS_DATE",
+        "CTA_OBS_DATE",
+        "POSITIONING_FETCHED_AT_UTC",
     ]
 
     if not csv_path.exists():
@@ -2257,6 +2263,18 @@ def attach_positioning_layer(market_data: Dict[str, Any]) -> Dict[str, Any]:
             market_data[col] = float(val) if pd.notna(val) else defaults[col]
         except Exception:
             market_data[col] = defaults[col]
+
+    # Observation dates and fetch status are audit metadata.
+    # Do not interpret them as T-1 requirements.
+    for key in ("GAMMA_FETCH_OK", "CTA_FETCH_OK"):
+        value = pd.to_numeric(latest.get(key), errors="coerce")
+        market_data[key] = (
+            int(value) if pd.notna(value) else 0
+        )
+
+    for key in ("GAMMA_VIX_OBS_DATE", "CTA_OBS_DATE"):
+        value = latest.get(key)
+        market_data[key] = str(value) if pd.notna(value) else None
 
     return market_data
 

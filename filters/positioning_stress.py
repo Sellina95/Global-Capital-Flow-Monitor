@@ -52,17 +52,17 @@ def positioning_stress_filter(market_data: Dict[str, Any]) -> str:
 
 
 
-    gamma = _to_float(market_data.get("DEALER_GAMMA_BIAS"))
-    spx_pos = _to_float(market_data.get("SP500_POS_Z"))
-    cta = _to_float(market_data.get("CTA_MOMENTUM_SCORE"))
+    gamma = _to_float(market_data.get("DEALER_GAMMA_BIAS"), None)
+    spx_pos = _to_float(market_data.get("SP500_POS_Z"), None)
+    cta = _to_float(market_data.get("CTA_MOMENTUM_SCORE"), None)
 
     score = 0
 
     # 반드시 먼저 초기화
     term_note = "VIX3M data missing"
     front_note = "VIX9D data missing"
-    gamma_note = "Neutral gamma"
-    positioning_note = "Neutral positioning"
+    gamma_note = "Gamma unavailable"
+    positioning_note = "Positioning unavailable"
 
     # =========================================================
     # 1) VIX Term Structure (VIX3M vs VIX)
@@ -101,32 +101,32 @@ def positioning_stress_filter(market_data: Dict[str, Any]) -> str:
     # =========================================================
     # 3) Gamma
     # =========================================================
-    if gamma > 1:
+    if (gamma is not None and gamma > 1):
         score -= 2
         gamma_note = "Positive gamma extreme → dealer-supported squeeze risk"
-    elif gamma > 0:
+    elif (gamma is not None and gamma > 0):
         score -= 1
         gamma_note = "Positive gamma mild"
-    elif gamma < -1:
+    elif (gamma is not None and gamma < -1):
         score += 1
         gamma_note = "Negative gamma unwind risk but less artificial upside"
 
     # =========================================================
     # 4) Positioning
     # =========================================================
-    if spx_pos > 2:
+    if (spx_pos is not None and spx_pos > 2):
         score -= 2
         positioning_note = "Crowded long positioning"
-    elif spx_pos > 1:
+    elif (spx_pos is not None and spx_pos > 1):
         score -= 1
         positioning_note = "Elevated long positioning"
-    elif spx_pos < -1:
+    elif (spx_pos is not None and spx_pos < -1):
         score += 1
         positioning_note = "Reset / under-owned market"
 
-    if cta > 1:
+    if (cta is not None and cta > 1):
         score -= 1
-    elif cta < 0:
+    elif (cta is not None and cta < 0):
         score += 1
 
     # =========================================================
@@ -165,12 +165,14 @@ def positioning_stress_filter(market_data: Dict[str, Any]) -> str:
         positioning_score_18 = -2
         squeeze_risk = "HIGH"
 
-    if gamma > 1:
+    if (gamma is not None and gamma > 1):
         gamma_signal = "CALL_OVERHEATED"
-    elif gamma > 0:
+    elif (gamma is not None and gamma > 0):
         gamma_signal = "STABLE"
-    elif gamma < -1:
+    elif (gamma is not None and gamma < -1):
         gamma_signal = "SHORT_GAMMA"
+    elif gamma is None:
+        gamma_signal = "UNAVAILABLE"
     else:
         gamma_signal = "STABLE"
 

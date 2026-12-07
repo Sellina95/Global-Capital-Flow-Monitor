@@ -1,3 +1,4 @@
+import math
 import os
 import json
 import requests
@@ -339,32 +340,41 @@ def detect_event_signature(
     dxy_z = float(z_map.get("DXY", 0.0) or 0.0)
     wti_z = float(z_map.get("WTI", 0.0) or 0.0)
 
-    pos_z = float(context.get("SP500_POS_Z", 0.0) or 0.0)
-    gamma_bias = float(context.get("DEALER_GAMMA_BIAS", 1.0) or 1.0)
-    cta_score = float(context.get("CTA_MOMENTUM_SCORE", 0.0) or 0.0)
-    pos_slope = float(market_snap.get("POS_SLOPE", 0.0) or 0.0)
+    def optional_float(value):
+        try:
+            number = float(value)
+            return number if math.isfinite(number) else None
+        except (TypeError, ValueError):
+            return None
+
+    pos_z = optional_float(context.get("SP500_POS_Z"))
+    gamma_bias = optional_float(context.get("DEALER_GAMMA_BIAS"))
+    cta_score = optional_float(context.get("CTA_MOMENTUM_SCORE"))
+    pos_slope = optional_float(market_snap.get("POS_SLOPE"))
 
     if spy_z < -2.5 and vix_z > 2.5:
-        if pos_z > 1.8 or abs(pos_slope) > 0.5:
+        if (pos_z is not None and pos_z > 1.8) or (pos_slope is not None and abs(pos_slope) > 0.5):
             return "LIQUIDATION_SHOCK"
         return "RISK_OFF_SHOCK"
 
     if qqq_z < -2.5 and vix_z > 2.0:
-        if cta_score >= 1.0 or pos_z > 1.5:
+        if (cta_score is not None and cta_score >= 1.0) or (pos_z is not None and pos_z > 1.5):
             return "TECH_DELEVERAGING"
         return "TECH_STRESS"
 
     if wti_z < -2.5 and dxy_z > 2.0:
-        if pos_z > 1.8 or abs(pos_slope) > 0.5:
+        if (pos_z is not None and pos_z > 1.8) or (pos_slope is not None and abs(pos_slope) > 0.5):
             return "MACRO_UNWIND"
         return "MACRO_FLOW_DISLOCATION"
 
     if spy_z > 2.5 and vix_z < -2.0:
+        if gamma_bias is None:
+            return "RISK_ON_GAMMA_UNCONFIRMED"
         if gamma_bias < 0.5:
             return "VOL_CRUSH_SQUEEZE"
         return "RISK_ON_SQUEEZE"
 
-    if pos_z > 2.2 and abs(pos_slope) > 0.5:
+    if (pos_z is not None and pos_z > 2.2) and (pos_slope is not None and abs(pos_slope) > 0.5):
         return "POSITION_UNWIND_RISK"
 
     return "NORMAL"
