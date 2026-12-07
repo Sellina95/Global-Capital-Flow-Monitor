@@ -233,6 +233,9 @@ jobs:
       #- name: Backfill macro missing tickers
         #run: python scripts/backfill_macro_missing_tickers.py
 
+      - name: Validate Rank3D recovery contract
+        run: python tests/test_rank3d_cash_recovery.py -v
+
       - name: Run report generator
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}

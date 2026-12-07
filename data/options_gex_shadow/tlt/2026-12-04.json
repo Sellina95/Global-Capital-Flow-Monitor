@@ -1,0 +1,59 @@
+{
+  "contract": "TLT_OPTIONS_GEX_SHADOW_V0",
+  "status": "OK",
+  "source": "YAHOO",
+  "snapshot_timestamp_utc": "2026-12-04T01:55:16.317874+00:00",
+  "underlying": "TLT",
+  "spot": 79.80000305175781,
+  "risk_free_rate": 0.04213000297546387,
+  "dividend_yield": 0.026967417,
+  "horizon_days": 7,
+  "expirations_requested": [
+    "2026-12-04",
+    "2026-12-07",
+    "2026-12-09",
+    "2026-12-11"
+  ],
+  "expiries_successful": 4,
+  "expiries_failed": 0,
+  "contracts_total": 212,
+  "contracts_valid": 212,
+  "contracts_invalid": 0,
+  "contracts_missing_oi": 0,
+  "contracts_missing_iv": 0,
+  "total_unsigned_gex": 228348088.91011435,
+  "top3_concentration_share": 0.5426325646242517,
+  "major_gamma_zones": [
+    {
+      "strike": 80.0,
+      "unsigned_gex": 56912564.9008556,
+      "distance_pct": 0.25062273257367984
+    },
+    {
+      "strike": 80.5,
+      "unsigned_gex": 38027225.41590018,
+      "distance_pct": 0.8771891246522445
+    },
+    {
+      "strike": 79.5,
+      "unsigned_gex": 28969318.79558622,
+      "distance_pct": -0.37594365950491815
+    },
+    {
+      "strike": 81.0,
+      "unsigned_gex": 22361066.803473093,
+      "distance_pct": 1.5037555167308314
+    },
+    {
+      "strike": 81.5,
+      "unsigned_gex": 16074751.694691632,
+      "distance_pct": 2.1303219088094183
+    }
+  ],
+  "interpretation": "Unsigned option-gamma concentration map. No dealer long/short positioning is inferred.",
+  "production_impact": "NONE",
+  "quality_gate": {
+    "verdict": "PASS",
+    "reasons": []
+  }
+}
