@@ -38,11 +38,14 @@ def execution_layer_filter(market_data: Dict[str, Any], debug: bool = False) -> 
         flow_score = 0
 
     flow_state = str(state.get("flow_state", "N/A") or "N/A").upper()
-    pos_z = state.get("pos_z", market_data.get("SP500_POS_Z", 0.0))
+    pos_z = state.get("pos_z")
+    if pos_z is None:
+        pos_z = market_data.get("SP500_POS_Z")
+
     try:
-        pos_z = float(pos_z)
+        pos_z = float(pos_z) if pos_z is not None else None
     except Exception:
-        pos_z = 0.0
+        pos_z = None
 
     recommended_exposure = market_data.get("RECOMMENDED_EXPOSURE", None)
     try:
@@ -127,7 +130,7 @@ def execution_layer_filter(market_data: Dict[str, Any], debug: bool = False) -> 
         style_tags += ["flow_building", "selective_expansion"]
 
     # Priority 5: Positioning heat
-    if pos_z >= 1.7:
+    if pos_z is not None and pos_z >= 1.7:
         execution_notes.append("Positioning heat elevated → prefer rebalancing over fresh chasing.")
         avoid.append("Crowded late-entry trades")
         style_tags += ["positioning_heat", "no_chase"]

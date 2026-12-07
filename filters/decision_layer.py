@@ -226,7 +226,11 @@ def war_room_final_decision_filter(market_data: Dict[str, Any]) -> str:
     # Base / Narrative
     # -------------------------
     narrative_action = str(state.get("risk_action", "HOLD")).upper()
-    risk_budget = int(state.get("risk_budget", 50)) if state.get("risk_budget") is not None else 50
+    raw_risk_budget = state.get("risk_budget")
+    try:
+        risk_budget = int(raw_risk_budget) if raw_risk_budget is not None else None
+    except Exception:
+        risk_budget = None
     phase = str(state.get("phase", "N/A"))
 
     # -------------------------
@@ -263,12 +267,12 @@ def war_room_final_decision_filter(market_data: Dict[str, Any]) -> str:
     flow_state = str(inst_flow.get("state", "N/A") or "N/A")
 
     gamma_state = str(market_data.get("GAMMA_STATE", "N/A") or "N/A")
-    pos_z = market_data.get("SP500_POS_Z", 0)
+    pos_z = market_data.get("SP500_POS_Z")
 
     try:
-        pos_z = float(pos_z)
+        pos_z = float(pos_z) if pos_z is not None else None
     except Exception:
-        pos_z = 0.0
+        pos_z = None
 
     tactical = market_data.get("FINAL_ACTION", {}) or {}
     tactical_action = str(tactical.get("action", "HOLD") or "HOLD").upper()
@@ -279,11 +283,17 @@ def war_room_final_decision_filter(market_data: Dict[str, Any]) -> str:
     # -------------------------
     # Exposure base
     # -------------------------
-    base_exposure = market_data.get("RECOMMENDED_EXPOSURE", risk_budget)
+    base_exposure = market_data.get("RECOMMENDED_EXPOSURE")
+    if base_exposure is None:
+        raise ValueError(
+            "FINAL_DECISION contract failure: RECOMMENDED_EXPOSURE unavailable"
+        )
     try:
         base_exposure = int(base_exposure)
-    except Exception:
-        base_exposure = risk_budget
+    except Exception as exc:
+        raise ValueError(
+            "FINAL_DECISION contract failure: RECOMMENDED_EXPOSURE invalid"
+        ) from exc
 
     final_action = narrative_action
     final_exposure = base_exposure
@@ -510,7 +520,10 @@ def war_room_final_decision_filter(market_data: Dict[str, Any]) -> str:
         "risk_on_early_flow": risk_on_early_flow,
     }
 
-    final_exposure = max(0, min(100, final_exposure))
+    # FINAL_DECISION is advisory/reasoning-only for exposure.
+    # F15/upstream RECOMMENDED_EXPOSURE remains the execution authority.
+    advisory_exposure = max(0, min(100, final_exposure))
+    final_exposure = max(0, min(100, base_exposure))
 
     # -------------------------
     # Text assembly
@@ -526,7 +539,8 @@ def war_room_final_decision_filter(market_data: Dict[str, Any]) -> str:
     lines.append(f"- **Flow:** {flow_state} / score={flow_score}")
     lines.append(f"- **Gamma:** {gamma_state}")
     lines.append(f"- **Tactical Action:** {tactical_action} / {tactical_size} / {tactical_confidence}")
-    lines.append(f"- **Positioning:** pos_z={pos_z:.2f}")
+    pos_z_display = f"{pos_z:.2f}" if pos_z is not None else "UNAVAILABLE"
+    lines.append(f"- **Positioning:** pos_z={pos_z_display}")
     lines.append(f"- **Warning Score:** {warning_score} ({', '.join(warning_notes) if warning_notes else 'No warning'})")
 
     if risk_on_early_flow:
@@ -541,6 +555,7 @@ def war_room_final_decision_filter(market_data: Dict[str, Any]) -> str:
         "action": final_action,
         "exposure": final_exposure,
         "base_exposure": base_exposure,
+        "advisory_exposure": advisory_exposure,
         "warning_score": warning_score,
         "warning_notes": warning_notes,
         "sew_status": sew_status,

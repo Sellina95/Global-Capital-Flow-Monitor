@@ -3472,12 +3472,16 @@ def pseudo_gamma_filter(market_data: Dict[str, Any]) -> str:
     except Exception:
         vix_level = None
 
-    dealer_gamma_bias = market_data.get("DEALER_GAMMA_BIAS", 1.0)
+    dealer_gamma_bias = market_data.get("DEALER_GAMMA_BIAS")
 
     try:
-        dealer_gamma_bias = float(dealer_gamma_bias)
+        dealer_gamma_bias = (
+            float(dealer_gamma_bias)
+            if dealer_gamma_bias is not None
+            else None
+        )
     except Exception:
-        dealer_gamma_bias = 1.0
+        dealer_gamma_bias = None
 
     sew_state = str(market_data.get("SEW_STATUS", "N/A") or "N/A").upper()
     sew_event_type = str(market_data.get("SEW_EVENT_TYPE", "N/A") or "N/A").upper()
@@ -3528,7 +3532,9 @@ def pseudo_gamma_filter(market_data: Dict[str, Any]) -> str:
     # -------------------------
     # 4️⃣ Dealer Gamma Bias Note
     # -------------------------
-    if dealer_gamma_bias < 0.5:
+    if dealer_gamma_bias is None:
+        dealer_gamma_note = "UNAVAILABLE / dealer gamma proxy not observed"
+    elif dealer_gamma_bias < 0.5:
         dealer_gamma_note = "RUN RISK / dealer gamma proxy weak"
     elif dealer_gamma_bias > 1.5:
         dealer_gamma_note = "STABILIZING / dealer gamma proxy supportive"
@@ -4005,9 +4011,9 @@ def narrative_engine_filter(market_data: Dict[str, Any]) -> str:
     easing = "EASING" in policy_upper
     tightening = "TIGHTENING" in policy_upper
     
-    pos_z = _to_float(market_data.get("SP500_POS_Z", 0.0))
-    if pos_z is None:
-        pos_z = 0.0
+    # Missing positioning remains unavailable.
+    # F13 must not convert missing data into a synthetic neutral observation.
+    pos_z = _to_float(market_data.get("SP500_POS_Z"))
         # --------------------------------------------------
     # 1.5️⃣ Drift (보조 신호만)
     # --------------------------------------------------
@@ -4257,10 +4263,10 @@ def narrative_engine_filter(market_data: Dict[str, Any]) -> str:
     # 2.8️⃣ Positioning Penalty
     # --------------------------------------------------
     pos_alert = ""
-    if pos_z >= 2.0:
+    if pos_z is not None and pos_z >= 2.0:
         budget -= 8
         pos_alert = " ⚠️ 수급 과열 감지"
-    elif pos_z >= 1.5:
+    elif pos_z is not None and pos_z >= 1.5:
         budget -= 4
         pos_alert = " ⚠️ 수급 다소 과열"
 
@@ -4542,20 +4548,18 @@ def divergence_monitor_filter(market_data: Dict[str, Any]) -> str:
     vix_value = float(vix_series.get("today", 20))
 
     # 2️⃣ 포지셔닝 데이터 추출
-    try:
-        pos_z = float(market_data.get("SP500_POS_Z", 0.0))
-    except Exception:
-        pos_z = 0.0
+    # Missing inputs remain unavailable; never synthesize market observations.
+    def _optional_float(value):
+        if value is None:
+            return None
+        try:
+            return float(value)
+        except Exception:
+            return None
 
-    try:
-        gamma = float(market_data.get("DEALER_GAMMA_BIAS", 1.0))
-    except Exception:
-        gamma = 1.0
-
-    try:
-        cta = float(market_data.get("CTA_MOMENTUM_SCORE", 0.0))
-    except Exception:
-        cta = 0.0
+    pos_z = _optional_float(market_data.get("SP500_POS_Z"))
+    gamma = _optional_float(market_data.get("DEALER_GAMMA_BIAS"))
+    cta = _optional_float(market_data.get("CTA_MOMENTUM_SCORE"))
 
     # 3️⃣ Structure(정책) & Price(시장) 판별
     policy_upper = policy_bias_line.upper()
@@ -4600,7 +4604,12 @@ def divergence_monitor_filter(market_data: Dict[str, Any]) -> str:
 
     # [고도화 로직 2: 수급 취약성(Fragility) 판정]
     # CTA는 쏠렸는데 딜러 감마가 받아줄 힘이 없는 상태
-    is_fragile = (abs(cta) > 0.8 and gamma < 0.5)
+    is_fragile = (
+        cta is not None
+        and gamma is not None
+        and abs(cta) > 0.8
+        and gamma < 0.5
+    )
 
     # 4️⃣ 판정 및 결과 조립
     status = "ALIGNED"
@@ -4609,7 +4618,12 @@ def divergence_monitor_filter(market_data: Dict[str, Any]) -> str:
 
     # CASE A: 정책 완화 vs 가격 하락
     if structure == "EASING" and price_bucket == "RISK-OFF":
-        if pos_z < -threshold_z and cta < -0.7:
+        if (
+            pos_z is not None
+            and cta is not None
+            and pos_z < -threshold_z
+            and cta < -0.7
+        ):
             status = "🚀 CAPITULATION / GENERATIONAL BUY"
             explanation = f"정책 완화 속 항복 매물 발생(Z:{pos_z:.2f}). 기계적 매도 정점 국면."
             action_signal = "AGGRESSIVE ACCUMULATE (공격적 매수)"
@@ -4620,7 +4634,7 @@ def divergence_monitor_filter(market_data: Dict[str, Any]) -> str:
 
     # CASE B: 정책 긴축 vs 가격 상승
     elif structure == "TIGHTENING" and price_bucket == "RISK-ON":
-        if pos_z > threshold_z or is_fragile:
+        if (pos_z is not None and pos_z > threshold_z) or is_fragile:
             status = "🚨 EXTREME BULL TRAP / FRAGILITY"
             explanation = (
                 f"긴축 중 가격 과열. 특히 수급 취약성(Gamma:{gamma:.2f}) 감지됨. "
@@ -4633,7 +4647,7 @@ def divergence_monitor_filter(market_data: Dict[str, Any]) -> str:
             action_signal = "REDUCE RISK (익절 시작)"
 
     # CASE C: 추세 고갈
-    elif abs(pos_z) > threshold_z:
+    elif pos_z is not None and abs(pos_z) > threshold_z:
         status = "⚡ TREND EXHAUSTION"
         explanation = f"추세와 정책은 일치하나 포지션 에너지 고갈(Z:{pos_z:.2f}). 반전 가능성 상존."
         action_signal = "MONITOR REVERSAL (RUN 액션 준비)"
@@ -4652,13 +4666,35 @@ def divergence_monitor_filter(market_data: Dict[str, Any]) -> str:
         f"**VIX:** `{vix_value:.2f}`"
     )
 
+    pos_z_display = f"{pos_z:.2f}" if pos_z is not None else "UNAVAILABLE"
+    gamma_display = f"{gamma:.2f}" if gamma is not None else "UNAVAILABLE"
+    cta_display = f"{cta:.1f}" if cta is not None else "UNAVAILABLE"
+
     pos_line = (
         f"- **Positioning Data:** "
-        f"Z-Score: `{pos_z:.2f}` (>{threshold_z} 시 Run) | "
-        f"Gamma: `{gamma:.2f}` (<0.5 시 Run) | "
-        f"CTA: `{cta:.1f}` (추세 변곡점 확인)"
+        f"Z-Score: `{pos_z_display}` (>{threshold_z} 시 Run) | "
+        f"Gamma: `{gamma_display}` (<0.5 시 Run) | "
+        f"CTA: `{cta_display}` (추세 변곡점 확인)"
     )
     lines.append(pos_line)
+
+    missing_inputs = [
+        name for name, value in (
+            ("SP500_POS_Z", pos_z),
+            ("DEALER_GAMMA_BIAS", gamma),
+            ("CTA_MOMENTUM_SCORE", cta),
+        )
+        if value is None
+    ]
+    data_quality = "DEGRADED" if missing_inputs else "COMPLETE"
+
+    lines.append(
+        f"- **Data Quality:** `{data_quality}`"
+        + (
+            f" | Missing: `{', '.join(missing_inputs)}`"
+            if missing_inputs else ""
+        )
+    )
 
     lines.append(f"- **Status:** **{status}** -> **해석:** {explanation}")
     lines.append(f"- **Action Signal:** 🚨 **{action_signal}**")
@@ -4667,6 +4703,8 @@ def divergence_monitor_filter(market_data: Dict[str, Any]) -> str:
     market_data["FILTER14_STATUS"] = status
     market_data["FILTER14_ACTION"] = action_signal
     market_data["FILTER14_EXPLANATION"] = explanation
+    market_data["FILTER14_DATA_QUALITY"] = data_quality
+    market_data["FILTER14_MISSING_INPUTS"] = missing_inputs
 
     return "\n".join(lines)
 
@@ -4701,31 +4739,24 @@ def volatility_controlled_exposure_filter(market_data: Dict[str, Any]) -> str:
                 seen.add(x)
         return result
 
-    risk_budget = _to_float(market_data.get("RISK_BUDGET", 50))
+    risk_budget = _to_float(market_data.get("RISK_BUDGET"))
     if risk_budget is None:
-        risk_budget = 50.0
+        raise ValueError(
+            "F15 contract failure: RISK_BUDGET unavailable from upstream F13"
+        )
 
     vix_series = market_data.get("VIX", {}) or {}
     vix_today = _to_float(vix_series.get("today"))
     vix_pct = _to_float(vix_series.get("pct_change"))
 
-    pos_z = _to_float(market_data.get("SP500_POS_Z", 0.0))
-    if pos_z is None:
-        pos_z = 0.0
-
+    # Missing auxiliary signals remain unavailable.
+    # They must not be converted into synthetic economic observations.
+    pos_z = _to_float(market_data.get("SP500_POS_Z"))
     pos_slope = _to_float(market_data.get("POS_SLOPE"))
-    if pos_slope is None:
-        pos_slope = 0.0
+    gamma = _to_float(market_data.get("DEALER_GAMMA_BIAS"))
+    cta = _to_float(market_data.get("CTA_MOMENTUM_SCORE"))
 
     market_data["POS_SLOPE"] = pos_slope
-
-    gamma = _to_float(market_data.get("DEALER_GAMMA_BIAS", 1.0))
-    if gamma is None:
-        gamma = 1.0
-
-    cta = _to_float(market_data.get("CTA_MOMENTUM_SCORE", 1.0))
-    if cta is None:
-        cta = 1.0
 
     hy_oas = market_data.get("HY_OAS", {}) or {}
     hy_level = _to_float(hy_oas.get("today"))
@@ -4778,13 +4809,13 @@ def volatility_controlled_exposure_filter(market_data: Dict[str, Any]) -> str:
         hard_deadman_reason = f"VIX Panic ({vix_today:.2f})"
 
     # POS_Z 단독 = 0% 금지, 감속만
-    elif abs(pos_z) > 2.0:
+    elif pos_z is not None and abs(pos_z) > 2.0:
         risk_compression = True
         compression_reason = f"POS_Z Extreme ({pos_z:.2f})"
         brake_drivers.append("Extreme Positioning Heat")
         pos_notes.append(f"Extreme Positioning Heat({pos_z:.2f})")
 
-    elif abs(pos_slope) > 0.5:
+    elif pos_slope is not None and abs(pos_slope) > 0.5:
         risk_compression = True
         compression_reason = f"Aggressive Slope ({pos_slope:.2f})"
         brake_drivers.append("Aggressive Positioning Slope")
@@ -4831,42 +4862,42 @@ def volatility_controlled_exposure_filter(market_data: Dict[str, Any]) -> str:
     # --------------------------------------------------
     pos_multiplier = 1.0
 
-    if pos_z >= 2.0:
+    if pos_z is not None and pos_z >= 2.0:
         pos_multiplier *= 0.85
         if "Extreme Positioning Heat" not in brake_drivers:
             brake_drivers.append("Extreme Positioning Heat")
         if not any("Extreme Positioning Heat" in x for x in pos_notes):
             pos_notes.append(f"Extreme Positioning Heat({pos_z:.2f})")
 
-    elif pos_z >= 1.7:
+    elif pos_z is not None and pos_z >= 1.7:
         pos_multiplier *= 0.90
         brake_drivers.append("Elevated Positioning Heat")
         pos_notes.append(f"Elevated Positioning Heat({pos_z:.2f})")
 
-    elif pos_z >= 1.5:
+    elif pos_z is not None and pos_z >= 1.5:
         pos_multiplier *= 0.95
         brake_drivers.append("Positioning Heat")
         pos_notes.append(f"Positioning Heat({pos_z:.2f})")
 
-    if pos_z > 2.0 and pos_slope < 0:
+    if pos_z is not None and pos_slope is not None and pos_z > 2.0 and pos_slope < 0:
         pos_multiplier *= 1.05
         pos_notes.append("Position Unwind")
 
     # --------------------------------------------------
     # 3️⃣ Gamma Environment
     # --------------------------------------------------
-    if gamma < 0.5:
+    if gamma is not None and gamma < 0.5:
         pos_multiplier *= 0.85
         brake_drivers.append("Negative Gamma")
         pos_notes.append(f"Negative Gamma({gamma:.2f})")
-    elif gamma > 1.5:
+    elif gamma is not None and gamma > 1.5:
         pos_multiplier *= 1.03
         pos_notes.append(f"Positive Gamma({gamma:.2f})")
 
     # --------------------------------------------------
     # 4️⃣ CTA
     # --------------------------------------------------
-    if cta <= 0:
+    if cta is not None and cta <= 0:
         pos_multiplier *= 0.90
         brake_drivers.append("Bearish CTA")
         pos_notes.append(f"Bearish CTA({cta:.1f})")
@@ -4889,6 +4920,7 @@ def volatility_controlled_exposure_filter(market_data: Dict[str, Any]) -> str:
     if (
         leadership_score >= 6
         and credit_calm is True
+        and pos_z is not None
         and pos_z >= 2.0
     ):
         pos_multiplier *= 1.05
@@ -8211,11 +8243,11 @@ def institutional_flow_engine_filter(market_data: Dict[str, Any]) -> str:
     sew_status = str(market_data.get("SEW_STATUS", "N/A") or "N/A").upper()
     sew_event_type = str(market_data.get("SEW_EVENT_TYPE", "N/A") or "N/A").upper()
 
-    pos_z = market_data.get("SP500_POS_Z", 0.0)
+    pos_z = market_data.get("SP500_POS_Z")
     try:
-        pos_z = float(pos_z)
+        pos_z = float(pos_z) if pos_z is not None else None
     except Exception:
-        pos_z = 0.0
+        pos_z = None
 
     drift_data = market_data.get("DRIFT_DATA", {}) or {}
 
@@ -8298,10 +8330,10 @@ def institutional_flow_engine_filter(market_data: Dict[str, Any]) -> str:
     # SEW is an intraday anomaly monitor and does not modify core flow score.
 
     # 6) Positioning penalty
-    if pos_z >= 2.0:
+    if pos_z is not None and pos_z >= 2.0:
         flow_score -= 2
         reasons.append("Positioning overheated")
-    elif pos_z >= 1.5:
+    elif pos_z is not None and pos_z >= 1.5:
         flow_score -= 1
         reasons.append("Positioning somewhat stretched")
 
@@ -8459,7 +8491,8 @@ def institutional_flow_engine_filter(market_data: Dict[str, Any]) -> str:
     lines.append(f"- **Drift:** {drift_state} / {drift_label} / {combo_signal}")
     lines.append(f"- **Gamma:** {gamma_state} / {gamma_combo}")
     lines.append(f"- **SEW:** {sew_status} / {sew_event_type}")
-    lines.append(f"- **Positioning (POS_Z):** {pos_z}")
+    pos_z_display = f"{pos_z:.2f}" if pos_z is not None else "UNAVAILABLE"
+    lines.append(f"- **Positioning (POS_Z):** {pos_z_display}")
     lines.append(f"- **Validation Score:** {validation_score} (boost applied: +{validation_boost})")
 
     if reasons:
@@ -8491,20 +8524,20 @@ def final_action_engine(market_data: Dict[str, Any]) -> Dict[str, Any]:
     raw_gamma = str(market_data.get("GAMMA_STATE", "UNKNOWN") or "UNKNOWN")
     raw_sew = str(market_data.get("SEW_STATUS", "N/A") or "N/A")
 
-    risk_budget = final_state.get("risk_budget", 50)
+    risk_budget = final_state.get("risk_budget")
     flow_score = inst_flow.get("score", 0)
     flow_state = str(inst_flow.get("state", "N/A") or "N/A")
-    pos_z = market_data.get("SP500_POS_Z", 0)
+    pos_z = market_data.get("SP500_POS_Z")
 
     try:
-        pos_z = float(pos_z)
+        pos_z = float(pos_z) if pos_z is not None else None
     except Exception:
-        pos_z = 0.0
+        pos_z = None
 
     try:
-        risk_budget = int(risk_budget)
+        risk_budget = int(risk_budget) if risk_budget is not None else None
     except Exception:
-        risk_budget = 50
+        risk_budget = None
 
     try:
         flow_score = int(flow_score)
@@ -8652,7 +8685,7 @@ def final_action_engine(market_data: Dict[str, Any]) -> Dict[str, Any]:
         reason.append("No actionable alignment")
 
     # 11) 과열 override
-    if pos_z >= 2.2 and flow_score < 5:
+    if pos_z is not None and pos_z >= 2.2 and flow_score < 5:
         action = "REDUCE"
         size = "TAKE PROFIT"
         confidence = "MEDIUM"
