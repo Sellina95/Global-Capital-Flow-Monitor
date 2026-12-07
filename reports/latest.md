@@ -1,5 +1,5 @@
 # Global Capital Flow – Daily PM View
-**Date:** 2026-12-06
+**Date:** 2026-12-07
 **Data as of:** 2026-12-04
 
 GLOBAL CAPITAL FLOW MONITOR
@@ -25,7 +25,7 @@ Exposure Control      NORMAL
 Macro Allocation      GROWTH_SCARE
 
 2. EXECUTIVE VIEW
-The current strategic phase is EARLY RISK-ON. Liquidity is ↓ Tightening, while flow is 🌱 LIGHT TRACE. Positioning Z is 0.01 and credit is Calm. The canonical portfolio decision is REDUCE with an 32% exposure ceiling.
+The current strategic phase is EARLY RISK-ON. Liquidity is ↓ Tightening, while flow is 🌱 LIGHT TRACE. Positioning Z is 0.04 and credit is Calm. The canonical portfolio decision is REDUCE with an 32% exposure ceiling.
 Macro Narrative      DISINFLATION
 Tactical Signal      WAIT / 0%
 
@@ -39,7 +39,7 @@ GDP QoQ       Consensus —      Previous 2.2%
 
 US CPI · 2026-12-10 · 01:30 PM GMT
 Headline YoY  Consensus 3.7%   Previous —
-Headline MoM  Consensus 0%     Previous 0.4%
+Headline MoM  Consensus -0.1%  Previous 0.4%
 Core YoY      Consensus 2.9%   Previous —
 Core MoM      Consensus 0.2%   Previous 0.3%
 
@@ -62,7 +62,7 @@ Leadership            NARROW
 Positioning           ELEVATED
 Squeeze Risk          MEDIUM
 Vol Structure         COMPRESSION
-Positioning Z         0.01
+Positioning Z         0.04
 Credit                Calm
 Credit Structure      CREDIT NEUTRAL
 Dealer Gamma          🟡 VOL STRESS TRANSITION

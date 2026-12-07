@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-06 17:41:58 KST",
+  "timestamp": "2026-12-07 18:40:48 KST",
   "status": "STABLE",
   "event_type": "NORMAL",
   "spike_count": 0,
@@ -21,9 +21,9 @@
       "pct_change": 0.0
     },
     "VIX": {
-      "zscore": -0.86,
+      "zscore": 0.57,
       "state": "NORMAL",
-      "pct_change": -0.32
+      "pct_change": -2.15
     },
     "DXY": {
       "zscore": 0.98,
