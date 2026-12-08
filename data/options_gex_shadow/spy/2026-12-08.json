@@ -1,32 +1,61 @@
 {
   "contract": "SPY_OPTIONS_GEX_SHADOW_V0",
-  "status": "UNAVAILABLE",
-  "source": null,
-  "snapshot_timestamp_utc": "2026-12-08T11:19:05.373645+00:00",
+  "status": "OK",
+  "source": "YAHOO",
+  "snapshot_timestamp_utc": "2026-12-08T11:47:17.123966+00:00",
   "underlying": "SPY",
+  "spot": 721.1400146484375,
+  "risk_free_rate": 0.0423199987411499,
+  "dividend_yield": 0.007776618,
+  "horizon_days": 7,
+  "expirations_requested": [
+    "2026-12-08",
+    "2026-12-09",
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-14",
+    "2026-12-15"
+  ],
+  "expiries_successful": 6,
+  "expiries_failed": 0,
+  "contracts_total": 1491,
+  "contracts_valid": 901,
+  "contracts_invalid": 590,
+  "contracts_missing_oi": 0,
+  "contracts_missing_iv": 0,
+  "total_unsigned_gex": 6519549.739605647,
+  "top3_concentration_share": 0.69246478678754,
+  "major_gamma_zones": [
+    {
+      "strike": 715.0,
+      "unsigned_gex": 1923730.3033539876,
+      "distance_pct": -0.8514316947771716
+    },
+    {
+      "strike": 722.0,
+      "unsigned_gex": 1622107.3278384206,
+      "distance_pct": 0.11925358932991514
+    },
+    {
+      "strike": 724.0,
+      "unsigned_gex": 968720.9891943771,
+      "distance_pct": 0.39659224193193676
+    },
+    {
+      "strike": 723.0,
+      "unsigned_gex": 521549.9724145613,
+      "distance_pct": 0.25792291563091485
+    },
+    {
+      "strike": 714.0,
+      "unsigned_gex": 440308.6842210018,
+      "distance_pct": -0.9901010210781824
+    }
+  ],
+  "interpretation": "Unsigned option-gamma concentration map. No dealer long/short positioning is inferred.",
+  "production_impact": "NONE",
   "quality_gate": {
-    "verdict": "FAIL",
-    "reasons": [
-      "ALL_SOURCES_FAILED_QC"
-    ],
-    "source_failures": [
-      {
-        "source": "YAHOO",
-        "reasons": [
-          "CALCULATION_ANOMALY",
-          "SEMANTIC_ANOMALY"
-        ]
-      },
-      {
-        "source": "CBOE_DELAYED",
-        "reasons": [
-          "SOURCE_FETCH_FAILED"
-        ],
-        "detail": "HTTP Error 403: Forbidden"
-      }
-    ]
-  },
-  "major_gamma_zones": [],
-  "interpretation": "Gamma map withheld because source/data quality validation failed.",
-  "production_impact": "NONE"
+    "verdict": "PASS",
+    "reasons": []
+  }
 }

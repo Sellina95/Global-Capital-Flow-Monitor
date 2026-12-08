@@ -6,16 +6,16 @@
 > **시스템 상태: ✅ STABLE**
 > **판단 요약: 구조-가격-수급 정렬 / 실시간 이상징후 없음 / 데드맨 정상**
 ### 🎯 Exposure Framework
-- **Base Exposure (전략 기준): 23%**
-- **Final Exposure (실행 기준): 23%**
+- **Base Exposure (전략 기준): 20%**
+- **Final Exposure (실행 기준): 20%**
 
-- **Portfolio Stance:** REDUCE / 23%
+- **Portfolio Stance:** REDUCE / 20%
 
 - **[14번 구조·수급 괴리]:** ✅ **ALIGNED** -> **해석:** 구조와 가격, 수급이 조화를 이루며 추세 유지 중
 ### 🟢 Current SEW Status
 - **SEW:** STABLE | ✅ SEW STABLE — 이상징후 없음 (5개 자산 정상 범위)
 - **Event Type:** NORMAL → 정상 상태 / 구조적 리스크 없음
-- **Spike Monitor:** Spike 1 / Extreme 0
+- **Spike Monitor:** Spike 0 / Extreme 0
 - **Current Reason:** Normal intraday conditions
 
 - **[15번 Hard Deadman]:** ✅ PASS
@@ -30,15 +30,15 @@
 
 ## 🎯 Final Decision (War Room Override)
 - **Final Action:** **REDUCE**
-- **Final Exposure:** **23%**
-- **Base Context:** phase=EARLY RISK-ON / narrative=REDUCE / base_exposure=23%
+- **Final Exposure:** **20%**
+- **Base Context:** phase=EARLY RISK-ON / narrative=REDUCE / base_exposure=20%
 - **SEW:** STABLE / NORMAL
 - **Divergence:** ALIGNED / **STAY (포지션 유지)**
 - **Drift:** 👀 EARLY DRIFT / NEUTRAL / NONE / score=2
 - **Flow:** 🌱 LIGHT TRACE / score=2
 - **Gamma:** 🟡 VOL STRESS TRANSITION
 - **Tactical Action:** WAIT / 0% / LOW
-- **Positioning:** pos_z=-0.13
+- **Positioning:** pos_z=-0.10
 - **Warning Score:** 4 (6.5 상관관계 붕괴, 6.6 섹터 상관관계 붕괴)
 - **Tactical Why:** Risk-On environment but institutional flow not confirmed
 - **Why:** SEW STABLE → 실시간 이상징후 없음 → Divergence ALIGNED → 구조·가격·수급 정렬 → Narrative Action=REDUCE 반영 → Warning Score 3+ → 공격적 확장 금지 / 총노출 추가 감산 없이 방어적 배분 → Tactical=WAIT / Flow=🌱 LIGHT TRACE(2) / Drift=👀 EARLY DRIFT(2) / Gamma=🟡 VOL STRESS TRANSITION → Tactical HOLD/MONITOR → 최종판단 변경 없음
@@ -146,9 +146,9 @@
 - **정의:** 누적 흐름 + ATR 기반 강도 감지
 
 - **SPY:** 🔴 DOWN | Short-term: SHORT UP | 1D=-0.96% / 5D=-1.61% | Strength: LOW
-- **WTI:** 🟡 REBOUND | Short-term: SHORT UP | 1D=+1.05% / 5D=-4.58% | Strength: MEDIUM
-- **DXY:** 🟢 UP | Short-term: SHORT DOWN | 1D=+0.11% / 5D=+0.03% | Strength: LOW
-- **GOLD:** 🟢 UP | Short-term: SHORT UP | 1D=+0.60% / 5D=+4.95% | Strength: MEDIUM
+- **WTI:** 🟡 REBOUND | Short-term: SHORT UP | 1D=+1.01% / 5D=-4.63% | Strength: MEDIUM
+- **DXY:** 🟢 UP | Short-term: SHORT UP | 1D=+0.18% / 5D=+0.11% | Strength: LOW
+- **GOLD:** 🟢 UP | Short-term: MIXED | 1D=+0.60% / 5D=+4.95% | Strength: MEDIUM
 
 - **Drift Score:** 2
 - **State:** **👀 EARLY DRIFT**
@@ -158,8 +158,8 @@
 - **Market Drift Summary:**
   - Equity (SPY): 🔴 DOWN / SHORT UP
   - Oil (WTI): 🟡 REBOUND / SHORT UP
-  - Dollar (DXY): 🟢 UP / SHORT DOWN
-  - Gold (GOLD): 🟢 UP / SHORT UP
+  - Dollar (DXY): 🟢 UP / SHORT UP
+  - Gold (GOLD): 🟢 UP / MIXED
 
 - **Drivers:**
   - Defensives lagging
@@ -222,7 +222,7 @@ So What?
 - **주의:** Dealer Gamma Bias 숫자와 Pseudo Gamma State는 서로 다른 레이어
 
 - **Pseudo Gamma State:** 🟡 VOL STRESS TRANSITION
-- **Dealer Gamma Bias:** 0.74 (NEUTRAL / transition zone)
+- **Dealer Gamma Bias:** 0.33 (RUN RISK / dealer gamma proxy weak)
 - **Bias:** VIX는 높지만 방향성 확정 전
 - **Strategy:** 리스크 축소 / 신호 확인
 
@@ -236,17 +236,17 @@ So What?
 - **정의:** 기관성 자금이 뉴스 전에 남기는 흔적을 구조적으로 탐지
 
 - **Raw Flow State:** **🌱 LIGHT TRACE**
-- **Transition State:** **EARLY_TRACE**
-- **Flow Delta:** +1 (prev=1 → current=2)
+- **Transition State:** **🌱 LIGHT TRACE**
+- **Flow Delta:** +0 (prev=2 → current=2)
 - **Persistence Days:** 1
-- **Transition Note:** 기관성 흐름 초기 흔적 발생
+- **Transition Note:** 기관성 흐름 상태 유지
 - **Confidence:** **LOW-MEDIUM**
 - **Action Bias:** **OBSERVE**
 
 - **Drift:** 👀 EARLY DRIFT / NEUTRAL / NONE
 - **Gamma:** 🟡 VOL STRESS TRANSITION / 🟢 EARLY FLOW WITHOUT SHOCK
 - **SEW:** STABLE / NORMAL
-- **Positioning (POS_Z):** -0.13
+- **Positioning (POS_Z):** -0.1
 - **Validation Score:** 0 (boost applied: +0)
 
 - **Drivers:**
@@ -366,19 +366,19 @@ So What?
 - **Drift:** 👀 EARLY DRIFT / NEUTRAL / NONE
 - **Drift Score:** 2
 - **Flow Score:** 2
-- **Flow Continuity:** 🌱 LIGHT TRACE → 🌱 LIGHT TRACE (N/A, tilt=+0)
+- **Flow Continuity:** EARLY_TRACE → 🌱 LIGHT TRACE (N/A, tilt=+0)
 - **Flow Regime Tilt:** +1 / Flow-Gamma Tilt: +0
 
 - **🎯 Final Risk Action:** **REDUCE**
 - **Risk Budget (0~100):** **41**
-- **Narrative:** 구조=EASING / 심리=FEAR / 유동성=감소/중간 / 크레딧=안정 / 드리프트=👀 EARLY DRIFT (NEUTRAL) / 수급=-0.13 → Phase=EARLY RISK-ON
+- **Narrative:** 구조=EASING / 심리=FEAR / 유동성=감소/중간 / 크레딧=안정 / 드리프트=👀 EARLY DRIFT (NEUTRAL) / 수급=-0.10 → Phase=EARLY RISK-ON
 
 ### ⚠ 14) Divergence Monitor (Macro vs Positioning)
 - **추가이유:** 시장 가격과 정책 사이의 괴리 및 수급의 '질'을 파악하여 폭발적 반전 가능성 진단
 - **핵심질문:** 정책은 이런데 주가는 왜 반대로 가지?(Anomaly) 그 뒤에 숨은 수급 주체(CTA, Dealer)들은 지금 어떤 상태인가?
 
 - **Structure(3번):** `EASING` | **Price(Regime):** `RISK-ON` | **Bucket:** `RISK-ON` | **VIX:** `23.26`
-- **Positioning Data:** Z-Score: `-0.13` (>2.2 시 Run) | Gamma: `0.74` (<0.5 시 Run) | CTA: `-1.0` (추세 변곡점 확인)
+- **Positioning Data:** Z-Score: `-0.10` (>2.2 시 Run) | Gamma: `0.33` (<0.5 시 Run) | CTA: `-1.0` (추세 변곡점 확인)
 - **Status:** **ALIGNED** -> **해석:** 구조와 가격, 수급이 조화를 이루며 추세 유지 중
 - **Action Signal:** 🚨 **STAY (포지션 유지)**
 
@@ -388,10 +388,10 @@ So What?
 
 - **Base Risk Budget (13):** 41
 - **VIX Level:** 23.26 (STRESS) | **Change:** +7.34%
-- **Positioning Layer:** ⚠️ Bearish CTA(-1.0)
-- **Brake Drivers:** ⚠️ High VIX, VIX Spike, VIX Convexity Warning, Bearish CTA
+- **Positioning Layer:** ⚠️ Negative Gamma(0.33), Bearish CTA(-1.0)
+- **Brake Drivers:** ⚠️ High VIX, VIX Spike, VIX Convexity Warning, Negative Gamma, Bearish CTA
 
-- **📊 Recommended Exposure:** **23%**
+- **📊 Recommended Exposure:** **20%**
 
 ### 🎨 16) Style Tilt (v1.1)
 - **정의:** Macro 구조 기반 스타일 기울기 판단
@@ -469,12 +469,12 @@ So What?
 - Technology: AVOID (theory=-2.0, flow=-1.4, final=-2.2)
 
 ### 💰 18.5) Tactical Asset Allocation (Execution Weight)
-- **Strategic Exposure (15):** **23.0%** → **Regime Adjusted:** **23.0%**
+- **Strategic Exposure (15):** **20.0%** → **Regime Adjusted:** **20.0%**
 - **Exposure Override:** DISLOCATION → Sector Weight Only (No Exposure Change)
 
 | Sector | Score | Divergence | **Weight in Portfolio** | **Action** |
 | :--- | :---: | :---: | :---: | :--- |
-| Consumer Staples | +2.9 | ALIGNED | **8.8%** | DELEVERAGE |
+| Consumer Staples | +2.9 | ALIGNED | **5.8%** | DELEVERAGE |
 | Health Care | +2.9 | ALIGNED | **9.7%** | DELEVERAGE |
 | Utilities | +1.5 | ALIGNED | **2.1%** | DELEVERAGE |
 | Communication Services | +0.4 | POSITIVE_DIVERGENCE | **0.0%** | DELEVERAGE |
@@ -482,7 +482,7 @@ So What?
 | Materials | +0.3 | POSITIVE_DIVERGENCE | **0.0%** | DELEVERAGE |
 | Financials | +0.2 | POSITIVE_DIVERGENCE | **0.0%** | DELEVERAGE |
 | Industrials | +0.2 | POSITIVE_DIVERGENCE | **0.0%** | DELEVERAGE |
-| **Cash & Hedge** | - | - | **79.4%** | DEFENSIVE |
+| **Cash & Hedge** | - | - | **82.4%** | DEFENSIVE |
 
 - **Allocation Check:** Sector Weights + Cash = **100.0%**
 - **Regime Cap Profile:** GROWTH_SCARE
@@ -492,7 +492,7 @@ So What?
   - Materials: 0.6% → 0.0% (-0.6%)
   - Financials: 0.3% → 0.0% (-0.3%)
   - Industrials: 0.3% → 0.0% (-0.3%)
-- **Strategic Cash (15):** 77.0%
+- **Strategic Cash (15):** 80.0%
 - **Tactical Reserve (Cap / Unallocated):** 2.4%
 
 
@@ -506,7 +506,7 @@ So What?
 
 **Leveraging Priority Preview:**
 - 기준: Score → Momentum → Positive Divergence
-1. Consumer Staples (priority_score=7.94, score=2.94, weight=8.8%, div=ALIGNED, mom=2)
+1. Consumer Staples (priority_score=7.94, score=2.94, weight=5.8%, div=ALIGNED, mom=2)
 2. Health Care (priority_score=7.94, score=2.94, weight=9.7%, div=ALIGNED, mom=2)
 3. Utilities (priority_score=4.47, score=1.47, weight=2.1%, div=ALIGNED, mom=2)
 4. Communication Services (priority_score=4.38, score=0.38, weight=0.0%, div=POSITIVE_DIVERGENCE, mom=2)
@@ -516,7 +516,7 @@ So What?
 
 | Sector | ETF | Weight | Action | Divergence | Classification |
 | :--- | :---: | :---: | :--- | :--- | :--- |
-| Consumer Staples | XLP | 8.8% | ACCUMULATE | ALIGNED | HIGH_CONVICTION_ALIGNED |
+| Consumer Staples | XLP | 5.8% | ACCUMULATE | ALIGNED | HIGH_CONVICTION_ALIGNED |
 | Health Care | XLV | 9.7% | ACCUMULATE | ALIGNED | HIGH_CONVICTION_ALIGNED |
 | Utilities | XLU | 2.1% | MICRO | ALIGNED | ALIGNED |
 
@@ -553,8 +553,8 @@ So What?
 ### BND
 - **Crash?** False
 - **Risk Level:** NORMAL
-- **Z-Score (1d):** 0.06891073624925988
-- **Z-Score (5d):** -0.7397490102481875
+- **Z-Score (1d):** 0.06891090661219232
+- **Z-Score (5d):** -0.7397498313229944
 
 ### EEM
 - **Crash?** True
@@ -571,8 +571,8 @@ So What?
 ### EMB
 - **Crash?** False
 - **Risk Level:** NORMAL
-- **Z-Score (1d):** -0.14917041182034183
-- **Z-Score (5d):** -0.6947606561644689
+- **Z-Score (1d):** -0.1491702714818228
+- **Z-Score (5d):** -0.6947602943993386
 
 ### EWJ
 - **Crash?** False

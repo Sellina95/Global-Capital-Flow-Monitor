@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-08 20:19:08 KST",
+  "timestamp": "2026-12-08 20:47:21 KST",
   "status": "STABLE",
   "event_type": "NORMAL",
-  "spike_count": 1,
+  "spike_count": 0,
   "extreme_count": 0,
   "recommended_exposure": null,
   "portfolio_authority": false,
@@ -21,9 +21,9 @@
       "pct_change": 0.09
     },
     "VIX": {
-      "zscore": -2.55,
-      "state": "ALERT",
-      "pct_change": -0.44
+      "zscore": 0.21,
+      "state": "NORMAL",
+      "pct_change": -0.13
     },
     "DXY": {
       "zscore": -1.38,

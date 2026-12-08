@@ -6,7 +6,7 @@ GLOBAL CAPITAL FLOW MONITOR
 DAILY PM VIEW
 
 PORTFOLIO STANCE
-REDUCE · 23%
+REDUCE · 20%
 
 REGIME
 EARLY RISK-ON
@@ -16,16 +16,16 @@ LOW
 
 1. DECISION PATH
 Strategic Risk Budget 41.0%
-Recommended Exposure  23.0%
-Exposure Ceiling      23.0%
-Allocated Equity      20.6%
+Recommended Exposure  20.0%
+Exposure Ceiling      20.0%
+Allocated Equity      17.6%
 Tactical Reserve      2.4%
-Cash                  79.4%
+Cash                  82.4%
 Exposure Control      NORMAL
 Macro Allocation      GROWTH_SCARE
 
 2. EXECUTIVE VIEW
-The current strategic phase is EARLY RISK-ON. Liquidity is ↓ Tightening, while flow is 🌱 LIGHT TRACE. Positioning Z is -0.13 and credit is Calm. The canonical portfolio decision is REDUCE with an 23% exposure ceiling.
+The current strategic phase is EARLY RISK-ON. Liquidity is ↓ Tightening, while flow is 🌱 LIGHT TRACE. Positioning Z is -0.10 and credit is Calm. The canonical portfolio decision is REDUCE with an 20% exposure ceiling.
 Macro Narrative      DISINFLATION
 Tactical Signal      WAIT / 0%
 
@@ -62,7 +62,7 @@ Leadership            FAILED_BREADTH
 Positioning           SQUEEZE_RISK
 Squeeze Risk          HIGH
 Vol Structure         INVERTED_SHORT_TERM
-Positioning Z         -0.13
+Positioning Z         -0.10
 Credit                Calm
 Credit Structure      CREDIT NEUTRAL
 Dealer Gamma          🟡 VOL STRESS TRANSITION
@@ -112,32 +112,32 @@ Regime Controller     DISLOCATION
 Exposure Override     DISLOCATION → Sector Weight Only (No Exposure Change)
 
 6. PORTFOLIO ALLOCATION
-Exposure Ceiling      23.0%
-Allocated Equity      20.6%
+Exposure Ceiling      20.0%
+Allocated Equity      17.6%
 Tactical Reserve      2.4%
-Cash                  79.4%
+Cash                  82.4%
 
 Sector Allocation
 Health Care              9.7%
-Consumer Staples         8.8%
+Consumer Staples         5.8%
 Utilities                2.1%
 
 Note: Tactical Reserve is undeployed capacity within the Exposure Ceiling and is included in Cash.
 
 7. ACTIVE CONSTRAINTS
-F15 Brake Drivers    High VIX, VIX Spike, VIX Convexity Warning, Bearish CTA
+F15 Brake Drivers    High VIX, VIX Spike, VIX Convexity Warning, Negative Gamma, Bearish CTA
 Squeeze Risk         HIGH
 Vol Structure        INVERTED_SHORT_TERM
 
 
 9. EXECUTION
 Sector | ETF | Weight | Action | Classification | Divergence
-Consumer Staples | XLP | 8.8% | ACCUMULATE | HIGH_CONVICTION_ALIGNED | ALIGNED
+Consumer Staples | XLP | 5.8% | ACCUMULATE | HIGH_CONVICTION_ALIGNED | ALIGNED
 Health Care | XLV | 9.7% | ACCUMULATE | HIGH_CONVICTION_ALIGNED | ALIGNED
 Utilities | XLU | 2.1% | MICRO | ALIGNED | ALIGNED
 8. DECISION RATIONALE
 Decision             REDUCE
-Exposure Ceiling     23%
+Exposure Ceiling     20%
 Tactical Signal      WAIT / 0%
 Conviction           LOW
 Rationale

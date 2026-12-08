@@ -2,7 +2,7 @@
   "contract": "TLT_OPTIONS_GEX_SHADOW_V0",
   "status": "UNAVAILABLE",
   "source": null,
-  "snapshot_timestamp_utc": "2026-12-08T11:19:08.344029+00:00",
+  "snapshot_timestamp_utc": "2026-12-08T11:47:20.961754+00:00",
   "underlying": "TLT",
   "quality_gate": {
     "verdict": "FAIL",
@@ -13,7 +13,6 @@
       {
         "source": "YAHOO",
         "reasons": [
-          "CALCULATION_ANOMALY",
           "SEMANTIC_ANOMALY"
         ]
       },

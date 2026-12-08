@@ -2,7 +2,7 @@
   "accepted_rank": "Consumer Staples|Health Care|Utilities|Communication Services|Energy|Materials|Financials|Industrials",
   "accepted_target_weights": {
     "Communication Services": 0.0,
-    "Consumer Staples": 8.8,
+    "Consumer Staples": 5.8,
     "Energy": 0.0,
     "Financials": 0.0,
     "Health Care": 9.7,
@@ -13,7 +13,7 @@
   "last_action": "FORCED_DELEVERAGE_ACCEPT",
   "last_output_target_weights": {
     "Communication Services": 0.0,
-    "Consumer Staples": 8.8,
+    "Consumer Staples": 5.8,
     "Energy": 0.0,
     "Financials": 0.0,
     "Health Care": 9.7,
