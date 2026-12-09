@@ -10,7 +10,7 @@
     "Materials": 0.0,
     "Utilities": 2.1
   },
-  "last_action": "FORCED_DELEVERAGE_ACCEPT",
+  "last_action": "RANK_CHANGE_SUPPRESSED",
   "last_output_target_weights": {
     "Communication Services": 0.0,
     "Consumer Staples": 5.8,
@@ -21,8 +21,8 @@
     "Materials": 0.0,
     "Utilities": 2.1
   },
-  "last_processed_date": "2026-12-08",
-  "pending_count": 0,
-  "pending_rank": "",
+  "last_processed_date": "2026-12-09",
+  "pending_count": 1,
+  "pending_rank": "Consumer Staples|Health Care|Utilities|Communication Services|Industrials|Energy|Financials|Materials",
   "version": 1
 }

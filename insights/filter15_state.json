@@ -1,10 +1,10 @@
 {
-  "timestamp": "2026-12-07",
+  "timestamp": "2026-12-08",
   "prev_deadman": false,
   "recovery_active": false,
   "recovery_completed": true,
   "recovery_streak": 0,
-  "prev_hy_oas": 3.55,
+  "prev_hy_oas": 3.63,
   "sew_status": "STABLE",
-  "recommended_exposure": 20
+  "recommended_exposure": 33
 }
