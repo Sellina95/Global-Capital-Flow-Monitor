@@ -1,14 +1,14 @@
 {
-  "timestamp": "2026-12-09 21:33:51 KST",
-  "observation_date": "2026-12-09",
-  "flow_state": "🌱 LIGHT TRACE",
-  "flow_score": 2,
-  "prev_flow_state": "EARLY_TRACE",
+  "timestamp": "2026-12-11 00:13:43 KST",
+  "observation_date": "2026-12-11",
+  "flow_state": "TRACE_BUILDING",
+  "flow_score": 6,
+  "prev_flow_state": "🌱 LIGHT TRACE",
   "prev_flow_score": 2,
-  "flow_delta": 0,
-  "persistence_days": 2,
-  "transition": "EARLY_TRACE -> 🌱 LIGHT TRACE",
-  "transition_note": "기관성 흐름 상태 유지",
-  "raw_flow_state": "🌱 LIGHT TRACE",
-  "raw_flow_score": 2
+  "flow_delta": 4,
+  "persistence_days": 3,
+  "transition": "🌱 LIGHT TRACE -> TRACE_BUILDING",
+  "transition_note": "기관성 흐름이 전일 대비 강화",
+  "raw_flow_state": "⚡ BUILDING",
+  "raw_flow_score": 6
 }
