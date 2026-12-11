@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-11 19:39:43 KST",
+  "timestamp": "2026-12-12 01:19:09 KST",
   "status": "STABLE",
   "event_type": "NORMAL",
   "spike_count": 0,
@@ -7,28 +7,33 @@
   "recommended_exposure": null,
   "portfolio_authority": false,
   "deadman": false,
-  "summary": "✅ SEW STABLE — 이상징후 없음 (4개 자산 정상 범위)",
+  "summary": "✅ SEW STABLE — 이상징후 없음 (5개 자산 정상 범위)",
   "deadman_reason": "Normal intraday conditions",
   "assets": {
     "SPY": {
-      "zscore": -0.86,
+      "zscore": 0.57,
       "state": "NORMAL",
-      "pct_change": -0.37
+      "pct_change": 0.06
     },
     "QQQ": {
-      "zscore": -1.06,
+      "zscore": 0.46,
       "state": "NORMAL",
-      "pct_change": -0.56
+      "pct_change": 0.14
     },
     "VIX": {
-      "zscore": -1.58,
+      "zscore": 0.59,
       "state": "NORMAL",
-      "pct_change": -3.64
+      "pct_change": -1.07
+    },
+    "DXY": {
+      "zscore": -0.69,
+      "state": "NORMAL",
+      "pct_change": 0.0
     },
     "WTI": {
-      "zscore": 0.87,
+      "zscore": -1.65,
       "state": "NORMAL",
-      "pct_change": -0.18
+      "pct_change": -0.47
     }
   }
 }
