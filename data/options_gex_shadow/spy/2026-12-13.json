@@ -1,0 +1,60 @@
+{
+  "contract": "SPY_OPTIONS_GEX_SHADOW_V0",
+  "status": "OK",
+  "source": "YAHOO",
+  "snapshot_timestamp_utc": "2026-12-12T15:34:03.478420+00:00",
+  "underlying": "SPY",
+  "spot": 705.2899780273438,
+  "risk_free_rate": 0.04244999885559082,
+  "dividend_yield": 0.00804833,
+  "horizon_days": 7,
+  "expirations_requested": [
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18"
+  ],
+  "expiries_successful": 5,
+  "expiries_failed": 0,
+  "contracts_total": 1494,
+  "contracts_valid": 1272,
+  "contracts_invalid": 222,
+  "contracts_missing_oi": 37,
+  "contracts_missing_iv": 0,
+  "total_unsigned_gex": 11627145078.133614,
+  "top3_concentration_share": 0.2106313260259174,
+  "major_gamma_zones": [
+    {
+      "strike": 700.0,
+      "unsigned_gex": 1015958797.5225319,
+      "distance_pct": -0.7500429882953297
+    },
+    {
+      "strike": 710.0,
+      "unsigned_gex": 898936087.2099125,
+      "distance_pct": 0.6678135404433183
+    },
+    {
+      "strike": 705.0,
+      "unsigned_gex": 534146100.9705576,
+      "distance_pct": -0.04111472392600568
+    },
+    {
+      "strike": 720.0,
+      "unsigned_gex": 526180475.3447743,
+      "distance_pct": 2.085670069181944
+    },
+    {
+      "strike": 695.0,
+      "unsigned_gex": 486733450.3995995,
+      "distance_pct": -1.4589712526646426
+    }
+  ],
+  "interpretation": "Unsigned option-gamma concentration map. No dealer long/short positioning is inferred.",
+  "production_impact": "NONE",
+  "quality_gate": {
+    "verdict": "PASS",
+    "reasons": []
+  }
+}
