@@ -75,8 +75,8 @@
 - **추가 이유:** US10Y/DXY/VIX는 ‘시장의 기대’를 보여주고, FCI는 ‘현실의 압박’을, Real Rates는 ‘위험을 감수할 유인’을 보여준다.
 
 - **기대(가격) 신호:** US10Y(↓) / DXY(↓) / VIX(↓)
-- **현실(FCI):** value=-0.422 / level=EASY (완화) / update=low-frequency | as of: 2026-12-12 (latest available)
-- **유인(Real Rates):** value=2.800 / level=RESTRICTIVE (유인↓) / dir(→) | as of: 2026-12-12 (latest available)
+- **현실(FCI):** value=-0.422 / level=EASY (완화) / update=low-frequency | as of: 2026-12-13 (latest available)
+- **유인(Real Rates):** value=2.800 / level=RESTRICTIVE (유인↓) / dir(→) | as of: 2026-12-13 (latest available)
 - **판정:** **LIQUIDITY MIXED / FRAGILE (혼조·취약)**
 - **근거:** 기대는 완화지만 FCI 압박 또는 실질금리 유인↓ → 리스크자산 지속성 약화 리스크
 - **Note:** FCI는 저빈도 금융환경 프록시로 level 중심 해석, Real Rates는 영업일 기준 변화 방향을 함께 반영함
@@ -264,7 +264,7 @@ So What?
 ### 🎯 8) Incentive Filter (Wall St. Logic)
 
 **핵심 신호:** 장단기차(14.00bp) | 실질금리(2.80%) | DXY(105.51)
-*(as of: RealRate: 2026-12-12 / FRED last available)*
+*(as of: RealRate: 2026-12-13 / FRED last available)*
 
 ❌ **자본이 탈출하는 곳 (Short Incentive):**
 고금리(실질금리 2% 상회) 부담으로 인한 리스크 오프 신호
@@ -374,7 +374,7 @@ So What?
 - **Drift:** 🔥 EXTREME DRIFT / NEUTRAL / 🟢 EARLY FLOW WITHOUT SHOCK
 - **Drift Score:** 8
 - **Flow Score:** 6
-- **Flow Continuity:** TRACE_BUILDING → ⚡ BUILDING (FLOW_PERSISTENCE, tilt=+1)
+- **Flow Continuity:** CONFIRMED_FLOW → ⚡ BUILDING (FLOW_PERSISTENCE, tilt=+1)
 - **Flow Regime Tilt:** +3 / Flow-Gamma Tilt: +0
 
 - **🎯 Final Risk Action:** **HOLD**
@@ -564,8 +564,8 @@ So What?
 ### EMB
 - **Crash?** False
 - **Risk Level:** NORMAL
-- **Z-Score (1d):** -0.06217454743230591
-- **Z-Score (5d):** 0.21962948745933636
+- **Z-Score (1d):** -0.062174524776704675
+- **Z-Score (5d):** 0.2196296535102082
 
 ### EWJ
 - **Crash?** True
