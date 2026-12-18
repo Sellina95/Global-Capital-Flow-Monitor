@@ -1,39 +1,39 @@
 {
-  "timestamp": "2026-12-17 16:04:15 KST",
-  "status": "STABLE",
+  "timestamp": "2026-12-18 15:28:30 KST",
+  "status": "DEADMAN",
   "event_type": "NORMAL",
-  "spike_count": 1,
+  "spike_count": 2,
   "extreme_count": 0,
   "recommended_exposure": null,
   "portfolio_authority": false,
-  "deadman": false,
-  "summary": "✅ SEW STABLE — 이상징후 없음 (5개 자산 정상 범위)",
-  "deadman_reason": "Normal intraday conditions",
+  "deadman": true,
+  "summary": "🚨 SEW HARD DEADMAN — 장중 실시간 이상징후 감지. 평소 시장 범위를 벗어난 움직임이 관측되고 있습니다. 금일 시장 변동성과 포지션 리스크에 주의하십시오. SEW는 총노출을 직접 변경하지 않습니다.",
+  "deadman_reason": "Cross-Asset Shock spike=2, extreme=0",
   "assets": {
     "SPY": {
-      "zscore": -2.34,
-      "state": "WATCH",
-      "pct_change": -0.24
+      "zscore": 3.18,
+      "state": "ALERT",
+      "pct_change": 0.23
     },
     "QQQ": {
-      "zscore": -2.81,
+      "zscore": 3.25,
       "state": "ALERT",
-      "pct_change": -0.38
+      "pct_change": 0.37
     },
     "VIX": {
-      "zscore": 0.17,
-      "state": "NORMAL",
-      "pct_change": 1.28
+      "zscore": 1.94,
+      "state": "WATCH",
+      "pct_change": 0.34
     },
     "DXY": {
-      "zscore": -1.1,
-      "state": "NORMAL",
-      "pct_change": -0.02
+      "zscore": 2.34,
+      "state": "WATCH",
+      "pct_change": 0.03
     },
     "WTI": {
-      "zscore": -0.32,
+      "zscore": -0.4,
       "state": "NORMAL",
-      "pct_change": -0.05
+      "pct_change": 0.01
     }
   }
 }
