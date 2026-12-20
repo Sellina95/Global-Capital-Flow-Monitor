@@ -1,5 +1,5 @@
 # Global Capital Flow – Daily PM View
-**Date:** 2026-12-19
+**Date:** 2026-12-20
 **Data as of:** 2026-12-18
 
 GLOBAL CAPITAL FLOW MONITOR
@@ -25,7 +25,7 @@ Exposure Control      NORMAL
 Macro Allocation      SOFT_RISK_OFF_DISINFLATION
 
 2. EXECUTIVE VIEW
-The current strategic phase is SOFT RISK-OFF. Liquidity is ↑ Improving, while flow is ⚡ BUILDING. Positioning Z is -0.26 and credit is Calm. The canonical portfolio decision is REDUCE with an 49% exposure ceiling.
+The current strategic phase is SOFT RISK-OFF. Liquidity is ↑ Improving, while flow is ⚡ BUILDING. Positioning Z is 0.16 and credit is Calm. The canonical portfolio decision is REDUCE with an 49% exposure ceiling.
 Macro Narrative      TIGHTENING_GROWTH_SCARE
 Tactical Signal      REDUCE / DEFENSIVE
 
@@ -45,8 +45,8 @@ Core MoM      Consensus —      Previous 0.2%
 
 3. MARKET STATE
 Macro Narrative       TIGHTENING_GROWTH_SCARE
-Policy Bias           Policy Bias: TIGHTENING (긴축) (MODERATE, score=+1.5) | REAL_RATEΔ +0.000 / FCI value=N/A (low-frequency) / DXYΔ +0.240 / US10YΔ +0.008
-Financial Conditions  N/A
+Policy Bias           Policy Bias: TIGHTENING (긴축) (MODERATE, score=+1.5) | REAL_RATEΔ +0.000 / FCI value=-0.433 (low-frequency) / DXYΔ +0.240 / US10YΔ +0.008
+Financial Conditions  EASY (완화)
 Real Rate             RESTRICTIVE (유인↓) · 2.86%
 Liquidity             ↑ Improving
 Liquidity Level       MID
@@ -55,14 +55,14 @@ Fed Plumbing         NET_LIQ UP · TGA ACCEL_DOWN · RRP ACCEL_DOWN
 Structure             TIGHTENING
 Growth Sustainability FRAGILE_EXPANSION
 Institutional Flow    ⚡ BUILDING
-Flow Authenticity     REAL_ACCUMULATION
+Flow Authenticity     EARLY_ROTATION
 Participation Quality FRAGILE_PARTICIPATION
 Participation Mode    DEFENSIVE_SELECTIVE
 Leadership            MEGACAP_ONLY
 Positioning           ELEVATED
 Squeeze Risk          MEDIUM
 Vol Structure         NORMAL
-Positioning Z         -0.26
+Positioning Z         0.16
 Credit                Calm
 Credit Structure      CREDIT NEUTRAL
 Dealer Gamma          🟡 POSITIVE-TRANSITION
@@ -72,7 +72,7 @@ Drift                 ⚡ STRUCTURAL DRIFT
 US10Y Yield          🔴 4.98% · ↑ Rising (+0.16%)
 10Y Term Premium     0.65% · +5 bp d/d
 USD                  🔴 106.29 · ↑ Stronger (+0.23%)
-Oil                  $81.25 · ↓ Falling (-0.32%)
+Oil                  $80.69 · ↓ Falling (-1.01%)
 Volatility           🟢 17.39 · ↓ Falling (-14.67%)
 HY OAS               🟢 3.71% · WATCH (-4.63%)
 
