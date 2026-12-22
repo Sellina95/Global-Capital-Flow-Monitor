@@ -1,33 +1,33 @@
 # Global Capital Flow – Daily PM View
-**Date:** 2026-12-21
-**Data as of:** 2026-12-18
+**Date:** 2026-12-22
+**Data as of:** 2026-12-21
 
 GLOBAL CAPITAL FLOW MONITOR
 DAILY PM VIEW
 
 PORTFOLIO STANCE
-REDUCE · 49%
+EXIT · 0%
 
 REGIME
-SOFT RISK-OFF
+RISK-ON / REFLATION
 
 CONVICTION
-MEDIUM
+MEDIUM-HIGH
 
 1. DECISION PATH
-Strategic Risk Budget 50.0%
-Recommended Exposure  49.0%
-Exposure Ceiling      49.0%
+Strategic Risk Budget 80.0%
+Recommended Exposure  72.0%
+Exposure Ceiling      72.0%
 Allocated Equity      49.0%
-Tactical Reserve      0.0%
+Tactical Reserve      23.0%
 Cash                  51.0%
 Exposure Control      NORMAL
-Macro Allocation      SOFT_RISK_OFF_DISINFLATION
+Macro Allocation      DISINFLATION_RISK_ON
 
 2. EXECUTIVE VIEW
-The current strategic phase is SOFT RISK-OFF. Liquidity is ↑ Improving, while flow is ⚡ BUILDING. Positioning Z is 0.22 and credit is Calm. The canonical portfolio decision is REDUCE with an 49% exposure ceiling.
-Macro Narrative      TIGHTENING_GROWTH_SCARE
-Tactical Signal      REDUCE / DEFENSIVE
+The current strategic phase is RISK-ON / REFLATION. Liquidity is ↑ Improving, while flow is ⚡ BUILDING. Positioning Z is 0.23 and credit is Calm. The canonical portfolio decision is EXIT with an 0% exposure ceiling.
+Macro Narrative      REFLATION
+Tactical Signal      ADD / MEDIUM (20~40%)
 
 EVENT RISK CONTEXT
 US Core PCE · 2026-12-23 · 01:30 PM GMT
@@ -44,66 +44,66 @@ Core YoY      Consensus —      Previous 2.9%
 Core MoM      Consensus —      Previous 0.2%
 
 3. MARKET STATE
-Macro Narrative       TIGHTENING_GROWTH_SCARE
-Policy Bias           Policy Bias: TIGHTENING (긴축) (MODERATE, score=+1.5) | REAL_RATEΔ N/A / FCI value=N/A (low-frequency) / DXYΔ +0.240 / US10YΔ +0.008
-Financial Conditions  N/A
-Real Rate             N/A
+Macro Narrative       REFLATION
+Policy Bias           Policy Bias: MIXED (혼조) (WEAK, score=-0.5) | REAL_RATEΔ +0.000 / FCI value=-0.433 (low-frequency) / DXYΔ -0.130 / US10YΔ +0.031
+Financial Conditions  EASY (완화)
+Real Rate             RESTRICTIVE (유인↓) · 2.84%
 Liquidity             ↑ Improving
 Liquidity Level       MID
 Dollar Liquidity     SUPPORTIVE · UP / MID
 Fed Plumbing         NET_LIQ UP · TGA ACCEL_DOWN · RRP ACCEL_DOWN
-Structure             TIGHTENING
+Structure             MIXED
 Growth Sustainability FRAGILE_EXPANSION
 Institutional Flow    ⚡ BUILDING
 Flow Authenticity     EARLY_ROTATION
-Participation Quality FRAGILE_PARTICIPATION
-Participation Mode    DEFENSIVE_SELECTIVE
-Leadership            MEGACAP_ONLY
+Participation Quality COMPRESSED_OR_FAILED
+Participation Mode    FAILED_BREADTH_MODE
+Leadership            FAILED_BREADTH
 Positioning           ELEVATED
 Squeeze Risk          MEDIUM
 Vol Structure         NORMAL
-Positioning Z         0.22
+Positioning Z         0.23
 Credit                Calm
-Credit Structure      CREDIT NEUTRAL
+Credit Structure      CREDIT RISK-ON (risk appetite improving)
 Dealer Gamma          🟡 POSITIVE-TRANSITION
 Drift                 ⚡ STRUCTURAL DRIFT
 
 4. CROSS-ASSET CONFIRMATION
-US10Y Yield          🔴 4.98% · ↑ Rising (+0.16%)
-10Y Term Premium     0.65% · +5 bp d/d
-USD                  🔴 106.29 · ↑ Stronger (+0.23%)
-Oil                  $81.25 · ↓ Falling (-0.32%)
-Volatility           🟢 17.39 · ↓ Falling (-14.67%)
-HY OAS               🟢 3.71% · WATCH (-4.63%)
+US10Y Yield          🔴 5.01% · ↑ Rising (+0.62%)
+10Y Term Premium     0.64% · -2 bp d/d
+USD                  🔴 106.16 · ↓ Weaker (-0.12%)
+Oil                  $81.94 · ↑ Rising (+0.85%)
+Volatility           🟢 17.00 · ↓ Falling (-2.24%)
+HY OAS               🟢 3.65% · WATCH (-1.62%)
 
 5. LEADERSHIP & PARTICIPATION
 
 Today's Sector Leaders
 Coverage             11/11 · same-date observations only
 Rank  Sector                     1D Return   vs SPY     Momentum
-   1  Communication Services       +2.58%      +1.44%          2
-   2  Energy                       +2.32%      +1.17%         -1
-   3  Consumer Discretionary       +2.00%      +0.86%          1
-   4  Technology                   +1.69%      +0.54%         -1
-   5  Industrials                  +1.43%      +0.28%          1
-   6  Consumer Staples             +1.27%      +0.13%          1
-   7  Financials                   +1.22%      +0.07%          0
-   8  Materials                    +1.01%      -0.14%          0
-   9  Utilities                    +0.59%      -0.56%          1
-  10  Real Estate                  +0.20%      -0.94%          2
-  11  Health Care                  +0.13%      -1.01%          1
+   1  Communication Services       +1.09%      +0.53%          2
+   2  Energy                       +0.83%      +0.27%         -1
+   3  Industrials                  +0.46%      -0.10%          1
+   4  Technology                   +0.19%      -0.37%          0
+   5  Financials                   +0.07%      -0.49%         -1
+   6  Health Care                  +0.01%      -0.55%          0
+   7  Consumer Discretionary       -0.11%      -0.67%          1
+   8  Materials                    -0.22%      -0.79%         -1
+   9  Utilities                    -0.30%      -0.86%          1
+  10  Real Estate                  -0.81%      -1.37%          1
+  11  Consumer Staples             -2.11%      -2.67%         -1
 
 Breadth & Leadership
-RSP vs SPY         Today +0.01% | Prev -1.57% | Δ +1.59%
-QQQE vs QQQ        Today -0.07% | Prev -1.08% | Δ +1.02%
-SMH vs SPY         Today -0.65% | Prev +5.02% | Δ -5.67%
-IWM vs SPY         Today -0.43% | Prev -0.83% | Δ +0.40%
+RSP vs SPY         Today -0.68% | Prev +0.01% | Δ -0.69%
+QQQE vs QQQ        Today -0.09% | Prev -0.07% | Δ -0.02%
+SMH vs SPY         Today -1.56% | Prev -0.65% | Δ -0.91%
+IWM vs SPY         Today -0.27% | Prev -0.43% | Δ +0.16%
 
 
 6. ALLOCATION CONTEXT
 Growth vs Value       VALUE TILT
 Duration Tilt         SHORT DURATION FAVORED
-Cyclical Defensive    NEUTRAL
+Cyclical Defensive    CYCLICAL FAVORED
 Duration Factor       SHORT DURATION FAVORED
 Inflation Factor      NEUTRAL
 USD Factor            NEUTRAL
@@ -112,9 +112,9 @@ Regime Controller     BALANCED
 Exposure Override     BALANCED → Sector Weight Only (No Exposure Change)
 
 6. PORTFOLIO ALLOCATION
-Exposure Ceiling      49.0%
+Exposure Ceiling      72.0%
 Allocated Equity      49.0%
-Tactical Reserve      0.0%
+Tactical Reserve      23.0%
 Cash                  51.0%
 
 Sector Allocation
@@ -136,18 +136,18 @@ Squeeze Risk         MEDIUM
 
 9. EXECUTION
 Sector | ETF | Weight | Action | Classification | Divergence
-Technology | XLK | 9.8% | WATCHLIST_SMALL | FLOW_WEAK | NEGATIVE_DIVERGENCE
-Health Care | XLV | 9.5% | DEFENSIVE_QUALITY | FLOW_WEAK | NEGATIVE_DIVERGENCE
-Consumer Staples | XLP | 12.0% | DEFENSIVE_BUFFER | ALIGNED | ALIGNED
 Communication Services | XLC | 9.4% | TACTICAL_ONLY | TACTICAL_MOMENTUM_ONLY | POSITIVE_DIVERGENCE
+Consumer Discretionary | XLY | 2.9% | WATCHLIST_SMALL | FLOW_WEAK | NEGATIVE_DIVERGENCE
+Consumer Staples | XLP | 12.0% | AVOID_TRAP | THEORY_TRAP | NEGATIVE_DIVERGENCE
+Financials | XLF | 0.9% | AVOID_TRAP | THEORY_TRAP | NEGATIVE_DIVERGENCE
+Health Care | XLV | 9.5% | SMALL | ALIGNED | ALIGNED
 Industrials | XLI | 3.7% | SMALL | ALIGNED | ALIGNED
-Consumer Discretionary | XLY | 2.9% | MICRO | ALIGNED | ALIGNED
-Financials | XLF | 0.9% | MICRO | ALIGNED | ALIGNED
 Real Estate | XLRE | 0.8% | TACTICAL_ONLY | TACTICAL_MOMENTUM_ONLY | POSITIVE_DIVERGENCE
+Technology | XLK | 9.8% | WATCHLIST_SMALL | FLOW_WEAK | NEGATIVE_DIVERGENCE
 8. DECISION RATIONALE
-Decision             REDUCE
-Exposure Ceiling     49%
-Tactical Signal      REDUCE / DEFENSIVE
-Conviction           MEDIUM
+Decision             EXIT
+Exposure Ceiling     0%
+Tactical Signal      ADD / MEDIUM (20~40%)
+Conviction           MEDIUM-HIGH
 Rationale
-- Risk-off environment
+- Flow building confirmed + gamma turning + no shock
