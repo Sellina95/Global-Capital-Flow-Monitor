@@ -5,18 +5,28 @@ on:
     - cron: '*/10 * * * *'
   workflow_dispatch:
 
+# One check at a time, so two checks never push over each other.
+concurrency:
+  group: sew-monitor
+  cancel-in-progress: false
+
 jobs:
   monitor:
     permissions:
       contents: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      # The branch tip, not the commit from when this run was queued.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          # Same version as daily-macro.yml. 3.9 has no build for Ubuntu 26.04,
+          # which ubuntu-latest has pointed to since November 2026.
+          python-version: '3.11'
 
       - name: Install dependencies
         run: pip install yfinance requests
@@ -49,7 +59,14 @@ jobs:
             git add insights/alerts.log insights/sew_state.json
             git add insights/sew_events.log 2>/dev/null || true
             git commit -m "Update SEW lifecycle log" || echo "No SEW lifecycle changes"
-            git push
+            # The daily report may have pushed meanwhile. Keep both sides' log lines.
+            echo 'insights/*.log merge=union' >> .git/info/attributes
+            git checkout -- .
+            for attempt in 1 2 3; do
+              git push && exit 0
+              git pull --rebase -X theirs
+            done
+            exit 1
           else
             echo "No SEW lifecycle event. Skip commit."
           fi
