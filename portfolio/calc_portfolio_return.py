@@ -1,5 +1,5 @@
 import os
-from typing import Dict, Tuple, Optional
+from typing import Dict, List, Tuple, Optional
 
 import pandas as pd
 import yfinance as yf
@@ -24,34 +24,62 @@ def is_weekend(date_str: str) -> bool:
     return pd.to_datetime(date_str).weekday() >= 5
 
 
-def get_latest_completed_market_date(ticker: str = "SPY") -> Optional[str]:
+def fetch_closes(ticker: str, start: str, end: str) -> Optional[pd.Series]:
     """
-    오늘 실행 시점 기준, 가장 최근 확정된 시장 거래일을 찾는다.
-    이 날짜가 performance에 기록될 date가 된다.
+    start~end(포함) 일별 종가. 가격이 비어 있는 날은 NaN 그대로 남긴다.
+    받지 못하면 None. 실패를 0% 수익률로 바꾸지 않기 위해서다.
     """
     try:
         df = yf.download(
             ticker,
-            period="14d",
+            start=start,
+            end=(pd.to_datetime(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d"),
             interval="1d",
             progress=False,
             auto_adjust=False,
             threads=False,
         )
     except Exception as e:
-        print(f"❌ Failed to fetch latest market date: {e}")
+        print(f"⚠️ Price fetch failed for {ticker}: {e}")
         return None
 
-    if df is None or df.empty:
-        print("❌ No market data found for latest market date")
+    if df is None or df.empty or "Close" not in df.columns:
+        print(f"⚠️ No close data for {ticker}")
         return None
 
-    df = df.dropna(how="all")
-    if df.empty:
-        return None
+    close = df["Close"]
+    if isinstance(close, pd.DataFrame):
+        close = close.iloc[:, 0]
 
-    latest_date = pd.to_datetime(df.index[-1]).strftime("%Y-%m-%d")
-    return latest_date
+    close = pd.to_numeric(close, errors="coerce")
+    close.index = pd.to_datetime(close.index).tz_localize(None).normalize()
+    return close[~close.index.duplicated(keep="last")].sort_index()
+
+
+def drop_open_session(close: pd.Series, now: Optional[pd.Timestamp] = None) -> pd.Series:
+    """아직 장이 끝나지 않은 날의 가격은 종가가 아니므로 뺀다."""
+    now = now or pd.Timestamp.now(tz="America/New_York")
+    last_closed = now.tz_localize(None).normalize()
+    if now.hour < 17:  # 16:00 마감 + 1시간 여유 (report_gate.py와 동일)
+        last_closed -= pd.Timedelta(days=1)
+    return close[close.index <= last_closed]
+
+
+def find_missing_dates(
+    market_dates: List[str],
+    portfolio_path: str = PORTFOLIO_LOG_PATH,
+    output_path: str = OUTPUT_PATH,
+) -> List[str]:
+    """비중 기록은 있는데 수익률 기록이 없는 거래일."""
+    if not os.path.exists(portfolio_path):
+        return []
+
+    def dates_in(path: str) -> set:
+        dates = pd.to_datetime(pd.read_csv(path, usecols=["date"])["date"], errors="coerce")
+        return set(dates.dropna().dt.strftime("%Y-%m-%d"))
+
+    recorded = dates_in(output_path) if os.path.exists(output_path) else set()
+    return sorted((dates_in(portfolio_path) & set(market_dates)) - recorded)
 
 
 def load_portfolio_for_date(
@@ -121,92 +149,42 @@ def extract_ticker_weights(portfolio_row: pd.Series) -> Tuple[Dict[str, float], 
     return ticker_weights, cash_weight
 
 
-def fetch_return_for_date(ticker: str, target_date: str) -> float:
+def return_for_date(
+    close: Optional[pd.Series],
+    target_date: str,
+    market_index: pd.DatetimeIndex,
+) -> Optional[float]:
     """
     target_date 기준 1D 수익률 계산.
     예: target_date=2026-05-07
     → 2026-05-06 close 대비 2026-05-07 close 수익률.
+
+    당일이나 직전 거래일 종가가 없으면 0이 아니라 None을 돌려준다.
     """
     target = pd.to_datetime(target_date).normalize()
+    earlier = market_index[market_index < target]
+    if close is None or len(earlier) == 0:
+        return None
 
-    if target.weekday() >= 5:
-        return 0.0
+    prev_close = close.get(earlier[-1])
+    today_close = close.get(target)
 
-    start = (target - pd.Timedelta(days=15)).strftime("%Y-%m-%d")
-    end = (target + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    if pd.isna(prev_close) or pd.isna(today_close) or prev_close == 0:
+        return None
 
-    try:
-        df = yf.download(
-            ticker,
-            start=start,
-            end=end,
-            interval="1d",
-            progress=False,
-            auto_adjust=False,
-            threads=False,
-        )
-    except Exception as e:
-        print(f"⚠️ Return fetch failed for {ticker} on {target_date}: {e}")
-        return 0.0
-
-    if df is None or df.empty or "Close" not in df.columns:
-        print(f"⚠️ No close data for {ticker} on {target_date}")
-        return 0.0
-
-    close = df["Close"]
-    if isinstance(close, pd.DataFrame):
-        close = close.squeeze()
-
-    close = pd.to_numeric(close, errors="coerce").dropna()
-    close.index = pd.to_datetime(close.index).normalize()
-    close = close.sort_index()
-
-    if target not in close.index:
-        return 0.0
-
-    pos = list(close.index).index(target)
-
-    if pos == 0:
-        return 0.0
-
-    prev_close = float(close.iloc[pos - 1])
-    today_close = float(close.iloc[pos])
-
-    if prev_close == 0:
-        return 0.0
-
-    return round(((today_close - prev_close) / prev_close) * 100.0, 4)
+    return round(((float(today_close) - float(prev_close)) / float(prev_close)) * 100.0, 4)
 
 
 def calculate_portfolio_return(
     ticker_weights: Dict[str, float],
     cash_weight: float,
-    portfolio_date: str,
+    ticker_returns: Dict[str, float],
 ) -> Dict[str, float]:
-    ticker_returns: Dict[str, float] = {}
     weighted_contribs: Dict[str, float] = {}
-
     portfolio_return = 0.0
 
-    if is_weekend(portfolio_date):
-        for ticker in ticker_weights:
-            ticker_returns[ticker] = 0.0
-            weighted_contribs[ticker] = 0.0
-
-        weighted_contribs["CASH"] = 0.0
-
-        return {
-            "portfolio_return_pct": 0.0,
-            "cash_weight": round(cash_weight, 2),
-            "ticker_returns": ticker_returns,
-            "weighted_contribs": weighted_contribs,
-        }
-
     for ticker, weight in ticker_weights.items():
-        ret_pct = fetch_return_for_date(ticker, portfolio_date)
-        ticker_returns[ticker] = ret_pct
-
-        contrib = round((weight / 100.0) * ret_pct, 4)
+        contrib = round((weight / 100.0) * ticker_returns[ticker], 4)
         weighted_contribs[ticker] = contrib
         portfolio_return += contrib
 
@@ -218,10 +196,6 @@ def calculate_portfolio_return(
         "ticker_returns": ticker_returns,
         "weighted_contribs": weighted_contribs,
     }
-
-
-def fetch_benchmark_return(portfolio_date: str, ticker: str = "SPY") -> float:
-    return fetch_return_for_date(ticker, portfolio_date)
 
 
 def load_trade_cost_for_date(
@@ -337,30 +311,22 @@ def print_summary(
     print("")
 
 
-def main() -> None:
-    portfolio_date = get_latest_completed_market_date("SPY")
+def record_date(portfolio_date: str, closes: Dict[str, Optional[pd.Series]], start: str, end: str) -> bool:
+    """하루치 수익률을 계산해 저장한다. 가격이 하나라도 없으면 저장하지 않는다."""
+    portfolio_row = load_portfolio_for_date(portfolio_date)
 
-    if portfolio_date is None:
-        print("❌ Could not determine latest completed market date")
-        return
+    if portfolio_row is None:
+        return False
 
-    latest_row = load_portfolio_for_date(portfolio_date)
-
-    if latest_row is None:
-        return
-
-    ticker_weights, cash_weight = extract_ticker_weights(latest_row)
+    ticker_weights, cash_weight = extract_ticker_weights(portfolio_row)
 
     print(f"📌 Performance target date: {portfolio_date}")
     print(f"📌 Cash weight: {cash_weight:.2f}%")
 
-    if is_weekend(portfolio_date):
-        print("🛑 Weekend detected: returns and trade cost forced to 0")
-
     if not ticker_weights and cash_weight < 99.0:
         print("⚠️ No ETF weights found and cash is not 100%")
         print(f"cash_weight={cash_weight:.2f}%")
-        return
+        return False
 
     if not ticker_weights:
         print("🛡️ CASH-ONLY / DEADMAN portfolio detected")
@@ -368,13 +334,24 @@ def main() -> None:
     else:
         print(f"📌 ETF weights: {ticker_weights}")
 
+    market_index = closes["SPY"].index
+    returns = {}
+    for ticker in [*ticker_weights, "SPY"]:
+        if ticker not in closes:
+            closes[ticker] = fetch_closes(ticker, start, end)
+        returns[ticker] = return_for_date(closes[ticker], portfolio_date, market_index)
+
+    unavailable = [ticker for ticker, ret in returns.items() if ret is None]
+    if unavailable:
+        print(f"⚠️ {portfolio_date} not recorded, no price for {unavailable}. The next run tries again.")
+        return False
+
+    benchmark_return = returns["SPY"]
     result = calculate_portfolio_return(
         ticker_weights=ticker_weights,
         cash_weight=cash_weight,
-        portfolio_date=portfolio_date,
+        ticker_returns={ticker: returns[ticker] for ticker in ticker_weights},
     )
-
-    benchmark_return = fetch_benchmark_return(portfolio_date, "SPY")
     trade_cost_impact = load_trade_cost_for_date(portfolio_date)
 
     net_portfolio_return = round(result["portfolio_return_pct"] - trade_cost_impact, 4)
@@ -408,6 +385,34 @@ def main() -> None:
         net_portfolio_return=net_portfolio_return,
         net_alpha_vs_spy=net_alpha_vs_spy,
     )
+    return True
+
+
+def main() -> None:
+    if not os.path.exists(PORTFOLIO_LOG_PATH):
+        print(f"❌ Portfolio log not found: {PORTFOLIO_LOG_PATH}")
+        return
+
+    # 직전 종가까지 필요하므로 첫 비중 기록보다 15일 앞에서 시작한다.
+    first_date = pd.to_datetime(pd.read_csv(PORTFOLIO_LOG_PATH)["date"], errors="coerce").min()
+    start = (first_date - pd.Timedelta(days=15)).strftime("%Y-%m-%d")
+    end = pd.Timestamp.now(tz="America/New_York").strftime("%Y-%m-%d")
+
+    spy = fetch_closes("SPY", start, end)
+    spy = None if spy is None else drop_open_session(spy)
+
+    if spy is None or spy.dropna().empty:
+        print("❌ Could not determine latest completed market date")
+        return
+
+    latest_date = spy.dropna().index[-1].strftime("%Y-%m-%d")
+    missing = find_missing_dates(list(spy.index.strftime("%Y-%m-%d")))
+    print(f"📌 Latest completed market date: {latest_date}")
+    print(f"📌 Trading days without a return: {missing or 'none'}")
+
+    closes: Dict[str, Optional[pd.Series]] = {"SPY": spy}
+    for portfolio_date in sorted({*missing, latest_date}):
+        record_date(portfolio_date, closes, start, end)
 
 
 if __name__ == "__main__":
