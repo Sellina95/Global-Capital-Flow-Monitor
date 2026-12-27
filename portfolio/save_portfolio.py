@@ -6,71 +6,10 @@ from typing import Any, Dict
 import pandas as pd
 
 
-def apply_slippage_to_trades(
-    trade_df: pd.DataFrame,
-    market_data: dict,
-) -> pd.DataFrame:
-    """
-    Trade Log에 슬리피지 반영
-    """
-    vix_node = market_data.get("VIX", 20)
-
-    if isinstance(vix_node, dict):
-        vix = float(vix_node.get("today", 20) or 20)
-    else:
-        vix = float(vix_node or 20)
-
-    def calc_slippage(row):
-        slip = 0.1  # base 0.1%
-
-        # 🔥 VIX 기반 (시장 발작)
-        if vix > 30:
-            slip += 0.4
-        elif vix > 25:
-            slip += 0.3
-        elif vix > 20:
-            slip += 0.1
-
-        # 🔥 유동성 낮은 ETF
-        low_liq = ["XLU", "XLRE"]
-        if row["etf"] in low_liq:
-            slip += 0.2
-
-        # 🔥 거래 규모
-        if abs(row["trade_weight"]) > 5:
-            slip += 0.2
-
-        return round(slip, 2)
-
-    if trade_df.empty:
-        trade_df["slippage_pct"] = []
-        return trade_df
-
-    trade_df["slippage_pct"] = trade_df.apply(calc_slippage, axis=1)
-
-    return trade_df
-
-
-def apply_transaction_cost(trade_df: pd.DataFrame) -> pd.DataFrame:
-    """
-    거래 수수료 + 세금 반영
-    """
-
-    def calc_cost(row):
-        cost = 0.05  # 기본 0.05%
-
-        if row["action"] == "SELL":
-            cost += 0.1  # 매도 세금
-
-        return round(cost, 2)
-
-    if trade_df.empty:
-        trade_df["transaction_cost_pct"] = []
-        return trade_df
-
-    trade_df["transaction_cost_pct"] = trade_df.apply(calc_cost, axis=1)
-
-    return trade_df
+# 편도 5bp(0.05%): 백테스트(scripts/backtest/performance.py)와 같은 기준.
+# 스프레드, 슬리피지, 수수료를 모두 합친 값이다. 미국 ETF에는 매도세가 없다.
+# calc_portfolio_return.py의 COST_PCT_ONE_WAY와 같아야 한다.
+COST_PCT_ONE_WAY = 0.05
 
 
 def save_trade_log(
@@ -81,7 +20,7 @@ def save_trade_log(
 ):
     """
     이전 ETF 비중 vs 현재 목표 비중 비교해서 BUY/SELL/HOLD 로그 생성
-    + slippage / transaction cost / total cost 반영
+    + 거래비용 반영
 
     핵심:
     - 거래가 없어도(HOLD only / Dead Man) 날짜 row는 반드시 저장
@@ -133,8 +72,9 @@ def save_trade_log(
     df_today = pd.DataFrame(rows)
 
     # 비용 계산 적용
-    df_today = apply_slippage_to_trades(df_today, market_data)
-    df_today = apply_transaction_cost(df_today)
+    # slippage_pct / transaction_cost_pct 컬럼은 기존 파일 형식을 위해 유지한다.
+    df_today["slippage_pct"] = 0.0
+    df_today["transaction_cost_pct"] = COST_PCT_ONE_WAY
 
     print("🔥 DEBUG COLUMNS:", df_today.columns)
 

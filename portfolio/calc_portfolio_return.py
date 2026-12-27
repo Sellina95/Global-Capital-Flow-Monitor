@@ -7,7 +7,10 @@ import yfinance as yf
 
 PORTFOLIO_LOG_PATH = "data/paper_portfolio_log.csv"
 OUTPUT_PATH = "data/paper_portfolio_performance.csv"
-TRADE_LOG_PATH = "data/trade_log.csv"
+
+# 편도 5bp(0.05%): 백테스트(scripts/backtest/performance.py)와 같은 기준.
+# save_portfolio.py의 COST_PCT_ONE_WAY와 같아야 한다.
+COST_PCT_ONE_WAY = 0.05
 
 
 META_COLS = {
@@ -18,10 +21,6 @@ META_COLS = {
     "total_exposure",
     "recommended_exposure",
 }
-
-
-def is_weekend(date_str: str) -> bool:
-    return pd.to_datetime(date_str).weekday() >= 5
 
 
 def fetch_closes(ticker: str, start: str, end: str) -> Optional[pd.Series]:
@@ -198,38 +197,33 @@ def calculate_portfolio_return(
     }
 
 
-def load_trade_cost_for_date(
+def trade_cost_for_date(
     portfolio_date: str,
-    filepath: str = TRADE_LOG_PATH,
+    trading_dates: List[str],
+    filepath: str = PORTFOLIO_LOG_PATH,
 ) -> float:
-    if is_weekend(portfolio_date):
+    """
+    직전 거래일 비중과 비교해 실제로 바뀐 만큼만 비용을 매긴다.
+
+    주말과 휴장일에는 거래할 수 없으므로, 그사이 바뀐 비중은
+    다음 거래일에 한 번 거래한 것으로 본다.
+    """
+    if portfolio_date not in trading_dates:
         return 0.0
 
-    if not os.path.exists(filepath):
+    df = pd.read_csv(filepath)
+    df["date"] = pd.to_datetime(df["date"], errors="coerce").dt.strftime("%Y-%m-%d")
+    df = df[df["date"].isin(trading_dates)].drop_duplicates("date", keep="last").set_index("date")
+    weights = df.drop(columns=[c for c in df.columns if c in META_COLS]).fillna(0.0).sort_index()
+
+    if portfolio_date not in weights.index:
         return 0.0
 
-    try:
-        df = pd.read_csv(filepath)
-    except Exception:
-        return 0.0
+    pos = weights.index.get_loc(portfolio_date)
+    previous = weights.iloc[pos - 1] if pos > 0 else 0.0
+    turnover = (weights.iloc[pos] - previous).abs().sum()
 
-    if df.empty or "date" not in df.columns:
-        return 0.0
-
-    if "trade_cost_impact_pct" not in df.columns:
-        return 0.0
-
-    df["date"] = df["date"].astype(str)
-    day_df = df[df["date"] == portfolio_date].copy()
-
-    if day_df.empty:
-        return 0.0
-
-    total_cost = pd.to_numeric(
-        day_df["trade_cost_impact_pct"], errors="coerce"
-    ).fillna(0).sum()
-
-    return round(float(total_cost), 4)
+    return round(float(turnover) * COST_PCT_ONE_WAY / 100.0, 4)
 
 
 def save_performance_row(
@@ -352,7 +346,9 @@ def record_date(portfolio_date: str, closes: Dict[str, Optional[pd.Series]], sta
         cash_weight=cash_weight,
         ticker_returns={ticker: returns[ticker] for ticker in ticker_weights},
     )
-    trade_cost_impact = load_trade_cost_for_date(portfolio_date)
+    trade_cost_impact = trade_cost_for_date(
+        portfolio_date, list(market_index.strftime("%Y-%m-%d"))
+    )
 
     net_portfolio_return = round(result["portfolio_return_pct"] - trade_cost_impact, 4)
     net_alpha_vs_spy = round(net_portfolio_return - benchmark_return, 4)
