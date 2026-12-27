@@ -4,17 +4,77 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "0 1 * * *" # UTC 01:00 = KST 10:00
+    # Retries. They stop at the gate when today's report already exists.
+    - cron: "17 4 * * *" # KST 13:17
+    - cron: "17 7 * * *" # KST 16:17
+    - cron: "17 10 * * *" # KST 19:17
+    - cron: "17 13 * * *" # KST 22:17
 
 permissions:
   contents: write
 
+# One attempt at a time, so a retry sees the report the previous attempt pushed.
+concurrency:
+  group: daily-macro-report
+  cancel-in-progress: false
+
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      state: ${{ steps.decide.outputs.state }}
+      missing: ${{ steps.decide.outputs.missing }}
+    steps:
+      # The branch tip, not the commit from when this run was queued.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas yfinance
+      - name: Decide whether to build today's report
+        id: decide
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python scripts/report_gate.py decide ${{ github.event_name == 'workflow_dispatch' && '--manual' || '' }}
+
+  notice:
+    needs: gate
+    if: needs.gate.outputs.state == 'LATE' || needs.gate.outputs.state == 'HOLIDAY'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas
+      - name: Record why there is no report yet
+        run: python scripts/report_gate.py notice --state "${{ needs.gate.outputs.state }}" --missing "${{ needs.gate.outputs.missing }}"
+      - name: Commit and push the status only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/report_status.json
+          git commit -m "chore: daily report not ready (${{ needs.gate.outputs.state }})"
+          for attempt in 1 2 3; do
+            git push && exit 0
+            git pull --rebase
+          done
+          exit 1
+
   build:
+    needs: gate
+    if: needs.gate.outputs.state == 'RUN'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -344,6 +404,10 @@ jobs:
           echo "LATEST REPORT: $latest"
           echo "UPDATED: reports/latest.md"
 
+      # generate_report.py can also stop on its own stale data guard.
+      - name: Record a notice if no report was made
+        run: python scripts/report_gate.py notice-if-missing
+
       - name: Commit and push report
         run: |
           git config user.name "github-actions[bot]"
@@ -354,6 +418,7 @@ jobs:
           git add data/options_gex_shadow/tlt/*.json || true
           git add reports/*.md || true
           git add data/*.csv || true
+          git add data/report_status.json || true
           git add data/filter18_rank_state.json || true
           git add data/market_data_history.csv || true
           git add insights/*.json || true

@@ -4212,7 +4212,69 @@ def build_historical_pm_pages() -> int:
     return len(reports)
 
 
+INDICATOR_NAMES = {
+    "US10Y": "U.S. 10-Year Treasury Yield",
+    "DXY": "U.S. Dollar Index (DXY)",
+    "WTI": "WTI Crude Oil",
+    "VIX": "Cboe Volatility Index (VIX)",
+    "HYG": "U.S. High Yield Credit (HYG)",
+    "LQD": "U.S. Investment Grade Credit (LQD)",
+    "SPY": "S&P 500 (SPY)",
+    "QQQ": "Nasdaq-100 (QQQ)",
+}
+
+
+def report_status_notice(latest_report_date: str) -> str:
+    """Explain a missing newer report. Empty once that report exists."""
+    status_path = ROOT / "data" / "report_status.json"
+    try:
+        status = json.loads(status_path.read_text(encoding="utf-8"))
+        report_date = status["report_date"]
+        data_date = status["expected_data_date"]
+        checked_at = status["checked_at_kst"]
+        holiday = status["state"] == "HOLIDAY"
+        missing = list(status.get("missing", []))
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+    if report_date <= latest_report_date:
+        return ""
+
+    if holiday:
+        title = "Data Status: U.S. Market Holiday"
+        detail = (
+            f"U.S. markets were closed on {data_date}. No {report_date} report is "
+            "scheduled. The most recent published report is shown below."
+        )
+        pending = ""
+    else:
+        title = "Data Status: Delayed"
+        detail = (
+            f"T-1 closing data for {data_date} is not yet available. The {report_date} "
+            "report is on hold pending data. The most recent published report is shown below."
+        )
+        pending = ", ".join(INDICATOR_NAMES.get(name, name) for name in missing)
+    pending_line = f"<p><b>Pending:</b> {esc(pending)}</p>" if pending else ""
+    return (
+        '<section class="report-status-notice" role="status">'
+        f"<strong>{esc(title)}</strong>"
+        f"<p>{esc(detail)}</p>{pending_line}"
+        f'<p class="report-status-checked">Last checked {esc(checked_at)} KST</p>'
+        "</section>"
+    )
+
+
+def add_report_status_notice() -> None:
+    """Latest page only. Historical pages stay exactly as they were."""
+    notice = report_status_notice(_available_report_dates()[-1])
+    if notice:
+        index = SITE_DIR / "index.html"
+        page = index.read_text(encoding="utf-8")
+        index.write_text(page.replace("</header>", "</header>" + notice, 1), encoding="utf-8")
+        print("[OK] Report status notice shown")
+
+
 if __name__ == "__main__":
     build()
+    add_report_status_notice()
     historical_count = build_historical_pm_pages()
     print(f"[OK] Historical PM pages: {historical_count}")
