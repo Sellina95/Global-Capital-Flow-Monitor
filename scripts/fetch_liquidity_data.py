@@ -14,9 +14,13 @@ FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id="
 
 SERIES = {
     "TGA": "WTREGEN",     # Treasury General Account (Millions of $)
-    "RRP": "RRPONTSYD",   # Overnight Reverse Repo (Millions of $)
+    "RRP": "RRPONTSYD",   # Overnight Reverse Repo (Billions of $) - daily
     "WALCL": "WALCL",     # Fed Total Assets (Millions of $) - weekly
 }
+
+# FRED publishes RRPONTSYD in billions, WTREGEN and WALCL in millions.
+# The CSV keeps each series as published; only NET_LIQ (in millions) converts.
+RRP_TO_MILLIONS = 1000
 
 KST = timezone(timedelta(hours=9))
 
@@ -135,7 +139,7 @@ def main() -> None:
     combined.loc[mask, "NET_LIQ"] = (
         combined.loc[mask, "WALCL"]
         - combined.loc[mask, "TGA"]
-        - combined.loc[mask, "RRP"]
+        - combined.loc[mask, "RRP"] * RRP_TO_MILLIONS
     )
 
     # 타입 정리
