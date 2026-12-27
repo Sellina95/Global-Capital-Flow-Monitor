@@ -63,6 +63,9 @@ FALLBACK_TICKERS = {
 
 MARKET_DATE_KEYS = {"US10Y", "DXY", "WTI", "VIX", "HYG", "LQD", "SPY", "QQQ"}
 
+# Latest observation date per MARKET_DATE_KEYS name, for reporting only.
+latest_market_dates: Dict[str, str] = {}
+
 
 def _expected_market_date_kst() -> str:
     now_kst = pd.Timestamp.now(tz="Asia/Seoul")
@@ -254,12 +257,14 @@ def fetch_macro_data() -> Tuple[Dict[str, float], Optional[str]]:
 
         if asof_date and name in MARKET_DATE_KEYS:
             market_date_candidates.append(asof_date)
+            latest_market_dates[name] = asof_date
 
     print(f"[DEBUG] market_date_candidates={market_date_candidates}")
 
     ready_count = sum(1 for d in market_date_candidates if d == expected_market_date)
 
-    if ready_count < 4:
+    # Every key series must be in, so no older value is saved under the new date.
+    if ready_count < len(MARKET_DATE_KEYS):
         print(
             f"❌ Market data not ready. Skip save. "
             f"expected={expected_market_date}, "

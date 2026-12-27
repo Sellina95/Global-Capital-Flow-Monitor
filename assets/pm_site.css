@@ -3657,3 +3657,21 @@ body {
   font-size: 14px;
   font-weight: 750;
 }
+
+/* Shown on the latest page while a newer report is missing. */
+.report-status-notice {
+  margin-bottom: 24px;
+  padding: 14px 18px;
+  border: 1px solid rgba(228, 185, 91, 0.45);
+  border-radius: 12px;
+  background: rgba(228, 185, 91, 0.1);
+}
+
+.report-status-notice p {
+  margin: 4px 0 0;
+}
+
+.report-status-checked {
+  color: var(--muted);
+  font-size: 12px;
+}
