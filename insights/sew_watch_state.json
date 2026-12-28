@@ -1,10 +1,10 @@
 {
   "credit_level": 0,
   "position_level": 0,
-  "session": null,
+  "session": "2026-12-28",
   "shock_level": 0,
   "blind_sent": false,
-  "checks": 0,
+  "checks": 1,
   "started": true,
-  "drop_step": null
+  "drop_step": 1
 }
