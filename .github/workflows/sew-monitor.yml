@@ -1,74 +1,76 @@
 name: 24/7 Strategic Early Warning
 
+# GitHub starts scheduled runs hours apart, whatever the cron says. So one run
+# that starts within 8 hours before the US open stays and checks every five
+# minutes until the close. All other runs end after a minute.
 on:
   schedule:
     - cron: '*/10 * * * *'
+  # Fresh credit and positioning data arrive with the daily report.
+  workflow_run:
+    workflows: ["Daily Macro Report"]
+    types: [completed]
   workflow_dispatch:
 
-# One check at a time, so two checks never push over each other.
-concurrency:
-  group: sew-monitor
-  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: read # to see whether a watch is already running
+
+env:
+  PYTHONPATH: ${{ github.workspace }}
+  GITHUB_TOKEN: ${{ github.token }}
+  RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+  RESEND_FROM: ${{ secrets.RESEND_FROM }}
+  RESEND_TO: ${{ secrets.RESEND_TO }}
 
 jobs:
-  monitor:
-    permissions:
-      contents: write
+  start:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      watch: ${{ steps.start.outputs.watch }}
     steps:
       # The branch tip, not the commit from when this run was queued.
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          # Same version as daily-macro.yml. 3.9 has no build for Ubuntu 26.04,
-          # which ubuntu-latest has pointed to since November 2026.
           python-version: '3.11'
-
-      - name: Install dependencies
-        run: pip install yfinance requests
-
-      - name: Check Resend env presence
-        env:
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          RESEND_FROM: ${{ secrets.RESEND_FROM }}
-          RESEND_TO: ${{ secrets.RESEND_TO }}
+      - run: pip install yfinance requests pandas
+      - name: Prepare git
         run: |
-          python - <<'PY'
-          import os
-          print("HAS_RESEND_API_KEY =", bool(os.getenv("RESEND_API_KEY")))
-          print("HAS_RESEND_FROM =", bool(os.getenv("RESEND_FROM")))
-          print("HAS_RESEND_TO =", bool(os.getenv("RESEND_TO")))
-          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          # The daily report may push meanwhile. Keep both sides' log lines.
+          echo 'insights/*.log merge=union' >> .git/info/attributes
+      - name: Check credit and positioning, decide whether to watch
+        id: start
+        run: python scripts/sew_watch.py start
 
-      - name: Run SEW Monitor
-        env:
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          RESEND_FROM: ${{ secrets.RESEND_FROM }}
-          RESEND_TO: ${{ secrets.RESEND_TO }}
-        run: python scripts/monitor_sew.py --once
-
-      - name: Commit SEW lifecycle events
+  # One job may last 6 hours at most, so the watch is handed over twice.
+  watch:
+    needs: start
+    if: always() && needs.start.outputs.watch == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install yfinance requests pandas
+      - name: Prepare git
         run: |
-          if grep -Eq "SEW=DEADMAN|credit=FRACTURE|EVENT=(LIQUIDATION_SHOCK|MACRO_UNWIND|TECH_DELEVERAGING|RISK_OFF_SHOCK|MACRO_FLOW_DISLOCATION|TECH_STRESS)|spike=[2-9].*extreme=[1-9]|corr_break=YES" insights/alerts.log || git status --porcelain insights/sew_events.log | grep -q .; then
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add insights/alerts.log insights/sew_state.json
-            git add insights/sew_events.log 2>/dev/null || true
-            git commit -m "Update SEW lifecycle log" || echo "No SEW lifecycle changes"
-            # The daily report may have pushed meanwhile. Keep both sides' log lines.
-            echo 'insights/*.log merge=union' >> .git/info/attributes
-            git checkout -- .
-            for attempt in 1 2 3; do
-              git push && exit 0
-              git pull --rebase -X theirs
-            done
-            exit 1
-          else
-            echo "No SEW lifecycle event. Skip commit."
-          fi
-
-
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          echo 'insights/*.log merge=union' >> .git/info/attributes
+      - name: Watch until the close
+        run: python scripts/sew_watch.py watch --budget-minutes 330

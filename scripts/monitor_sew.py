@@ -1,6 +1,5 @@
 import os
 import json
-import requests
 import yfinance as yf
 import pandas as pd
 import numpy as np
@@ -660,7 +659,7 @@ def evaluate_flow_change(
 
 
 # ---------------------------
-# 8. 메인 감시 및 이메일 로직
+# 8. 메인 감시 로직
 # ---------------------------
 def check_market_anomaly():
     now_utc = datetime.now(timezone.utc)
@@ -965,7 +964,7 @@ def check_market_anomaly():
     )
 
     # ---------------------------
-    # 실전용 이메일 발송 조건
+    # HARD 경보 판정
     # ---------------------------
     hard_event_types = [
         "LIQUIDATION_SHOCK",
@@ -976,14 +975,14 @@ def check_market_anomaly():
         "TECH_STRESS",
     ]
 
-    should_email_alert = (
+    is_hard_alert = (
         hard_deadman
         or credit.get("is_credit_fracture")
         or event_type in hard_event_types
     )
 
     should_log_alert = (
-        should_email_alert
+        is_hard_alert
         or sew_status in ["WATCH", "ALERT", "DEADMAN", "RISK_COMPRESSION"]
         or bool(corr_msg)
         or flow_change_alert
@@ -1006,7 +1005,7 @@ def check_market_anomaly():
                 f"{status_msg} | "
                 f"spike={spike_count} extreme={extreme_count} | "
                 f"corr_break={'YES' if bool(corr_msg) else 'NO'} | "
-                f"email={'YES' if should_email_alert else 'NO'} | "
+                f"email=NO | "
                 f"z={z_map}\n"
             )
     else:
@@ -1027,120 +1026,9 @@ def check_market_anomaly():
         print("✅ 특이사항 없음. 정상 모니터링 종료.")
         return
 
-    # ---------------------------
-    # 이메일은 HARD DEADMAN급만 발송
-    # ---------------------------
-    if should_email_alert:
-        subject = (
-            f"🚨 [SEW HARD ALERT] {sew_status} | "
-            f"{event_type} | Credit {credit_state}"
-        )
-
-        body = f"""
-[Digital War Room - HARD Risk Alert]
-
-시스템이 HARD risk event를 감지했습니다.
-POS_Z 단독 과열이나 일반 flow 변화는 이메일 발송 대상에서 제외됩니다.
-
-─────────────────────────────────────────
-📢 실시간 이상징후 요약
-─────────────────────────────────────────
-- 일시: {now_str}
-- 시스템 상태: {status_msg}
-- SEW Status: {sew_status}
-- Event Type: {event_type}
-- Credit State: {credit_state}
-- HY_OAS Level: {credit_level_txt}
-- 아침 데이터 기준: {context.get('date', 'Unknown')}
-
-─────────────────────────────────────────
-🏦 Institutional Flow Monitor
-─────────────────────────────────────────
-- Raw Flow State: {current_flow_state} (prev: {prev_flow_state})
-- Raw Flow Score: {current_flow_score} (prev: {prev_flow_score})
-- Transition State: {transition_info.get('flow_state', current_flow_state)}
-- Flow Delta: {transition_info.get('flow_delta', 0)}
-- Persistence Days: {transition_info.get('persistence_days', 0)}
-- Transition Note: {transition_info.get('transition_note', 'N/A')}
-- Flow Alert: {flow_alert_msg if flow_change_alert else 'N/A'}
-
-─────────────────────────────────────────
-📌 Positioning / Spike
-─────────────────────────────────────────
-- POS_Z: {context.get('SP500_POS_Z', 'N/A')}
-- POS_SLOPE: {market_snap.get('POS_SLOPE', 0.0):+.2f}
-- Spike Count: {spike_count}
-- Extreme Count: {extreme_count}
-
-📊 자산별 변동률 (5분 기준)
-{chr(10).join(summary_lines) if summary_lines else 'No intraday asset summary available.'}
-
-{corr_msg if corr_msg else 'No correlation break message.'}
-
-─────────────────────────────────────────
-🧠 전략적 가이드
-─────────────────────────────────────────
-💡 SEW가 장중 HARD risk anomaly를 감지했습니다.
-💡 이 신호는 실시간 경보이며 포트폴리오 총노출을 직접 변경하지 않습니다.
-💡 크레딧 붕괴 또는 cross-asset shock 여부를 최우선 확인하십시오.
-💡 금일 시장이 평소와 다른 상태일 수 있으므로 변동성과 포지션 리스크에 주의하십시오.
-─────────────────────────────────────────
-        """.strip()
-
-        api_key = os.getenv("RESEND_API_KEY")
-        resend_from = os.getenv("RESEND_FROM")
-        resend_to = os.getenv("RESEND_TO")
-
-        print(
-            f"DEBUG: should_email_alert={should_email_alert}, "
-            f"portfolio_authority=NONE, "
-            f"event_type={event_type}, "
-            f"sew_status={sew_status}, "
-            f"credit={credit_state}({credit_level_txt}), "
-            f"flow={prev_flow_state}->{current_flow_state}, "
-            f"flow_alert={flow_alert_level}, "
-            f"corr_msg_exists={bool(corr_msg)}, "
-            f"z_map={z_map}"
-        )
-        print(f"DEBUG: RESEND_FROM={resend_from}, RESEND_TO={resend_to}")
-
-        email_sent = False
-
-        if api_key and resend_from and resend_to:
-            try:
-                resp = requests.post(
-                    "https://api.resend.com/emails",
-                    headers={
-                        "Authorization": f"Bearer {api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "from": resend_from,
-                        "to": [resend_to],
-                        "subject": subject,
-                        "text": body,
-                    },
-                    timeout=15,
-                )
-                print(f"✅ Resend status: {resp.status_code}")
-                print(f"✅ Resend response: {resp.text}")
-
-                if resp.status_code in [200, 201]:
-                    email_sent = True
-                else:
-                    print("❌ 이메일 API 호출은 되었지만 성공 응답이 아닙니다.")
-
-            except Exception as e:
-                print(f"❌ 이메일 발송 실패: {e}")
-        else:
-            print("❌ RESEND_API_KEY / RESEND_FROM / RESEND_TO 환경변수 확인 필요")
-
-        if email_sent:
-            print(f"📧 HARD 알림 발송 완료: {sew_status} | {event_type} | {credit_state}")
-        else:
-            print(f"⚠️ HARD 알림 미발송: {sew_status} | {event_type} | {credit_state}")
-    else:
-        print(f"📝 Log only: {sew_status} | {event_type} | {status_msg}")
+    # 이메일은 scripts/sew_watch.py가 장중에만 보낸다.
+    # 여기서는 리포트용 상태와 로그만 남긴다.
+    print(f"📝 Log only: {sew_status} | {event_type} | {status_msg}")
 
 
 if __name__ == "__main__":
