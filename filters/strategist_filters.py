@@ -2369,6 +2369,50 @@ def _zscore_last(s: pd.Series, window: int) -> Optional[float]:
 from typing import Dict, Any, Optional, List, Tuple
 import pandas as pd
 
+# A sovereign spread is scored only while its foreign yield is this fresh
+# (calendar days, wide enough for long holidays such as Golden Week).
+# The current OECD monthly averages are always older, so they stay out until
+# a daily source is connected; the factor then comes back by itself.
+SOVEREIGN_MAX_AGE_DAYS = 10
+SOVEREIGN_YIELDS_CSV = (
+    Path(__file__).resolve().parent.parent / "data" / "sovereign_yields.csv"
+)
+
+
+def _stale_sovereign_spreads(as_of) -> Dict[str, Optional[str]]:
+    """
+    Return {spread key: last foreign-yield observation date} for every geo
+    spread factor that is too old at `as_of`. Unknown dates count as stale.
+
+    sovereign_spreads.csv cannot answer this: its spreads are forward-filled
+    every day, so an old yield minus a fresh US10Y looks current.
+    """
+    keys = [f[0] for f in GEO_FACTORS if f[0].endswith("_SPREAD")]
+    as_of = pd.to_datetime(as_of, errors="coerce")
+
+    try:
+        yields = pd.read_csv(SOVEREIGN_YIELDS_CSV)
+        dates = pd.to_datetime(yields["date"], errors="coerce")
+    except Exception as e:
+        print(f"[WARN][GEO] sovereign yield dates unavailable: {e}")
+        return {k: None for k in keys}
+
+    stale: Dict[str, Optional[str]] = {}
+    for key in keys:
+        col = key.replace("_SPREAD", "")
+        last = pd.NaT
+        if col in yields.columns:
+            seen = pd.to_numeric(yields[col], errors="coerce").notna()
+            last = dates[seen & (dates <= as_of)].max()
+
+        if pd.isna(last):
+            stale[key] = None
+        elif (as_of - last).days > SOVEREIGN_MAX_AGE_DAYS:
+            stale[key] = last.strftime("%Y-%m-%d")
+
+    return stale
+
+
 def attach_geopolitical_ew_layer(
     market_data: Dict[str, Any],
     df: pd.DataFrame,
@@ -2380,6 +2424,13 @@ def attach_geopolitical_ew_layer(
         market_data = {}
 
     df2 = df.iloc[: today_idx + 1].copy()
+
+    stale_spreads = (
+        _stale_sovereign_spreads(df2["date"].iloc[-1])
+        if "date" in df2.columns and not df2.empty
+        else {}
+    )
+    active_factors = [f for f in GEO_FACTORS if f[0] not in stale_spreads]
 
     # -----------------------
     # merge sovereign spreads
@@ -2484,7 +2535,7 @@ def attach_geopolitical_ew_layer(
         """
         local_usable_components = []
 
-        for item in GEO_FACTORS:
+        for item in active_factors:
             key = item[0]
             raw_weight = float(item[1])
             transform = item[2]
@@ -2546,11 +2597,11 @@ def attach_geopolitical_ew_layer(
     # pass 1: collect usable factors
     # -----------------------
     usable_components = []
-    missing = []
+    missing = list(stale_spreads)
 
     total_defined_weight = sum(float(item[1]) for item in GEO_FACTORS)
 
-    for item in GEO_FACTORS:
+    for item in active_factors:
         key = item[0]
         raw_weight = float(item[1])
         transform = item[2]
@@ -2705,6 +2756,7 @@ def attach_geopolitical_ew_layer(
         "total_defined_weight": total_defined_weight,
         "coverage": coverage,
         "missing": missing,
+        "stale_spreads": stale_spreads,
         "components": components,
         "score_3d_avg": geo_score_3d_avg,
         "momentum": geo_momentum,
@@ -3377,6 +3429,14 @@ def geopolitical_early_warning_filter(market_data: Dict[str, Any]) -> str:
         lines.append(f"- **Sovereign Spread factors included:** {spread_names}")
     else:
         lines.append("- **Sovereign Spread factors included:** None")
+
+    stale_spreads = geo.get("stale_spreads") or {}
+    if stale_spreads:
+        detail = ", ".join(
+            f"{key} (last yield {last or 'unknown'})"
+            for key, last in stale_spreads.items()
+        )
+        lines.append(f"- **Excluded as stale (over {SOVEREIGN_MAX_AGE_DAYS} days old):** {detail}")
 
     # -----------------------
     # So What → Trade Information
