@@ -34,6 +34,7 @@ from filters.strategist_filters import (
     final_action_engine,
 )
 
+from portfolio.survival_shadow import record_input
 from scripts.data_processing import (
     download_all_etfs_and_save,
     load_etf_data_from_csv,
@@ -2839,6 +2840,12 @@ def generate_daily_report() -> None:
         market_data=market_data,
         timestamp=str(data_as_of_date),
     )
+
+    # 연습용 기록. 실패해도 리포트와 실제 비중에는 영향이 없어야 한다.
+    try:
+        record_input(market_data, str(data_as_of_date))
+    except Exception as e:
+        print(f"[WARN][SURVIVAL SHADOW] input not recorded: {e!r}")
 
     print(
         "[DEBUG][FILTER15 STATE SAVE]",

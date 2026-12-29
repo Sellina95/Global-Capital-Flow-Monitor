@@ -5023,6 +5023,9 @@ def volatility_controlled_exposure_filter(market_data: Dict[str, Any]) -> str:
         and vix_today < 30
     )
 
+    # 연습용 생존 규칙(portfolio/survival_shadow.py)이 읽는다. 실제 비중에는 쓰이지 않는다.
+    market_data["F15_EXPOSURE_BEFORE_DEADMAN"] = exposure
+
     in_recovery_contract = (
         (prev_deadman or recovery_active)
         and not recovery_completed

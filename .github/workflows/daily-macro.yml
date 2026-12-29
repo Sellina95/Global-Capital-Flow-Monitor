@@ -350,6 +350,12 @@ jobs:
           export PYTHONPATH="$GITHUB_WORKSPACE"
           python portfolio/calc_portfolio_return.py
 
+      # Practice record only. It must never stop the report.
+      - name: Update survival shadow log
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python portfolio/survival_shadow.py
+
       - name: Debug portfolio performance after calc
         run: |
           echo "== paper_portfolio_performance tail after calc =="
