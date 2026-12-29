@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -115,10 +116,12 @@ class WatchTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.mails = []
+        self.coverage_mails = []
         self.mail_works = True
         sew_watch.unsent.clear()
         for name, value in {
             "STATE_PATH": self.folder / "state.json",
+            "CONTEXT_STATE_PATH": self.folder / "context.json",
             "ALERTS_LOG": self.folder / "alerts.log",
             "EVENTS_LOG": self.folder / "events.log",
             "publish": mock.Mock(return_value=True),
@@ -130,7 +133,7 @@ class WatchTest(unittest.TestCase):
 
     def send(self, subject, body):
         if self.mail_works:
-            self.mails.append(subject)
+            (self.coverage_mails if "충분하지" in subject else self.mails).append(subject)
         return self.mail_works
 
     def run_watch(self, begin, prices, budget=330):
@@ -145,7 +148,7 @@ class WatchTest(unittest.TestCase):
     def test_quiet_day_sends_nothing_and_checks_every_five_minutes(self):
         for begin in ("2026-12-28 08:00", "2026-12-28 13:31", "2026-12-28 19:02"):
             self.run_watch(begin, lambda now: CALM)
-        self.assertEqual(self.mails, [])
+        self.assertEqual(self.mails + self.coverage_mails, [])
         state = json.loads((self.folder / "state.json").read_text())
         self.assertGreaterEqual(state["checks"], 75)
         self.assertEqual((self.folder / "alerts.log").read_text().count("SESSION_END"), 1)
@@ -235,10 +238,133 @@ class WatchTest(unittest.TestCase):
         self.assertIn("SESSION_END", (self.folder / "alerts.log").read_text())
 
     def test_first_start_mails_once_and_current_data_is_calm(self):
-        with mock.patch.object(sew_watch, "another_run_is_active", return_value=False):
-            self.assertTrue(sew_watch.start(utc("2026-12-28 14:00")))
-            sew_watch.start(utc("2026-12-28 22:00"))
+        self.assertTrue(sew_watch.start(utc("2026-12-28 14:00")))
+        sew_watch.start(utc("2026-12-28 22:00"))
         self.assertEqual([m for m in self.mails if "켜졌습니다" in m], ["✅ [SEW] 새 차단기가 켜졌습니다"])
+
+    def test_too_few_checks_are_reported_once(self):
+        self.run_watch("2026-12-28 20:00", lambda now: CALM)
+        self.run_watch("2026-12-28 21:10", lambda now: CALM)
+        self.assertEqual(len(self.coverage_mails), 1)
+        self.assertIn("session=2026-12-28 | checks=12/77", (self.folder / "alerts.log").read_text())
+
+    def test_handover_to_a_waiting_run_keeps_the_count(self):
+        self.run_watch("2026-12-28 13:00", lambda now: CALM, budget=240)
+        self.run_watch("2026-12-28 17:01", lambda now: CALM)
+        self.assertEqual(self.coverage_mails, [])
+
+    def test_a_missed_session_is_reported_the_next_day(self):
+        self.run_watch("2026-12-28 14:00", lambda now: CALM, budget=480)
+        self.assertFalse(sew_watch.is_unfinished(self.now, sew_watch.load_state()))
+        # Nobody watched on 12-29. The first start after its close asks for a watch.
+        late = utc("2026-12-29 22:00")
+        self.assertTrue(sew_watch.is_unfinished(late, sew_watch.load_state()))
+        self.run_watch(str(late.tz_localize(None)), lambda now: CALM)
+        self.assertEqual(len(self.coverage_mails), 1)
+        self.assertIn("session=2026-12-29 | checks=0/77", (self.folder / "alerts.log").read_text())
+        self.assertFalse(sew_watch.is_unfinished(late, sew_watch.load_state()))
+
+    def test_short_session_expects_fewer_checks(self):
+        self.run_watch("2026-12-24 14:00", lambda now: CALM)
+        self.assertEqual(self.coverage_mails, [])
+        self.assertIn("/41", (self.folder / "alerts.log").read_text())
+
+    def test_first_run_does_not_judge_older_sessions(self):
+        (self.folder / "state.json").write_text('{"session": "2026-12-28", "checks": 2, "credit_level": 0, "started": true}')
+        self.assertFalse(sew_watch.is_unfinished(utc("2026-12-29 04:00"), sew_watch.load_state()))
+        self.run_watch("2026-12-29 08:00", lambda now: CALM)
+        self.assertEqual(self.coverage_mails, [])
+
+
+class SharedRepositoryTest(unittest.TestCase):
+    """Real git: two checkouts pushing to one remote, as on GitHub."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.git(self.folder, "init", "-q", "--bare", "-b", "main", "remote.git")
+        self.mails = []
+        sew_watch.unsent.clear()
+        first = self.checkout("first")
+        for name, text in {
+            "sew_watch_state.json": '{"session": "2026-12-28", "shock_level": 0, "checks": 2, "closed": "2026-12-28"}',
+            "sew_context_state.json": '{"credit_level": 0, "position_level": 0, "started": true}',
+            "alerts.log": "old\n",
+            "sew_events.log": "old\n",
+        }.items():
+            (first / "insights" / name).write_text(text)
+        self.git(first, "add", ".")
+        self.git(first, "commit", "-qm", "first")
+        self.git(first, "push", "-q", "origin", "HEAD:main")
+
+    def git(self, where, *args):
+        return subprocess.run(["git", *args], cwd=where, check=True, capture_output=True, text=True).stdout
+
+    def checkout(self, name):
+        root = self.folder / name
+        self.git(self.folder, "clone", "-q", "remote.git", name)
+        self.git(root, "config", "user.name", "t")
+        self.git(root, "config", "user.email", "t@example.com")
+        self.git(root, "config", "push.default", "current")
+        (root / ".git" / "info" / "attributes").write_text("insights/*.log merge=union\n")
+        (root / "insights").mkdir(exist_ok=True)
+        return root
+
+    def remote(self, name):
+        return self.git(self.folder / "remote.git", "show", f"main:insights/{name}")
+
+    def use(self, root):
+        """Point the module at one checkout."""
+        insights = root / "insights"
+        return mock.patch.multiple(
+            sew_watch, ROOT=root, STATE_PATH=insights / "sew_watch_state.json",
+            CONTEXT_STATE_PATH=insights / "sew_context_state.json",
+            ALERTS_LOG=insights / "alerts.log", EVENTS_LOG=insights / "sew_events.log",
+            send_email=lambda subject, body: self.mails.append(subject) or True,
+        )
+
+    def run_watch(self, root, begin, prices, budget=330):
+        now = [utc(begin)]
+
+        def sleep(seconds):
+            now[0] += pd.Timedelta(seconds=seconds)
+
+        with self.use(root), mock.patch.object(sew_watch, "fetch_moves", prices):
+            sew_watch.watch(budget, clock=lambda: now[0], sleep=sleep)
+
+    def test_two_overlapping_watches_both_end_well(self):
+        one, two = self.checkout("one"), self.checkout("two")
+        self.run_watch(two, "2026-12-29 20:50", lambda now: CALM)
+        self.run_watch(one, "2026-12-29 15:35", lambda now: CALM)
+        state = json.loads(self.remote("sew_watch_state.json"))
+        self.assertEqual(state["checks"], 65)
+        self.assertEqual(self.remote("alerts.log").count("SESSION_END"), 2)
+        self.assertNotIn("<<<<", self.remote("alerts.log"))
+
+    def test_credit_change_during_a_watch_survives_the_close(self):
+        watcher = self.checkout("watcher")
+
+        def prices(now):
+            if now == utc("2026-12-29 20:00"):
+                starter = self.checkout("starter")
+                readings = {"HY_OAS": pd.Series([4.0, 4.0, 4.0, 4.1, 4.2, 4.3]), "SP500_POS_Z": pd.Series([0.1])}
+                for values in readings.values():
+                    values.index = values.index.astype(str)
+                with self.use(starter), mock.patch.object(sew_watch, "read_column", lambda path, column: readings[column]):
+                    self.assertTrue(sew_watch.start(now))
+            return CALM
+
+        self.run_watch(watcher, "2026-12-29 15:35", prices)
+        self.assertEqual(json.loads(self.remote("sew_context_state.json"))["credit_level"], 1)
+        self.assertEqual(json.loads(self.remote("sew_watch_state.json"))["closed"], "2026-12-29")
+        self.assertEqual(len([mail for mail in self.mails if "신용" in mail]), 1)
+
+    def test_next_run_keeps_the_shock_level(self):
+        self.run_watch(self.checkout("one"), "2026-12-29 14:00", lambda now: SHOCK, budget=120)
+        self.run_watch(self.checkout("two"), "2026-12-29 16:01", lambda now: SHOCK)
+        self.assertEqual(len([mail for mail in self.mails if "차단기" in mail]), 1)
+        self.assertEqual(json.loads(self.remote("sew_watch_state.json"))["shock_level"], 1)
 
 
 if __name__ == "__main__":

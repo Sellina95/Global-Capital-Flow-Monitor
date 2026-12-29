@@ -15,10 +15,14 @@ Emails
   POSITION  SP500_POS_Z is beyond +-2 (or its slope beyond +-0.5).
             Not repeated until it is back inside +-1.5.
   BLIND     no usable prices for 30 minutes while the market is open.
+  COVERAGE  after the close, fewer than 80% of the possible checks were made.
 
 Commands
   start   check credit and positioning, then say whether a watch is needed
   watch   wait for the open, check until the close or until the time budget ends
+
+sew-monitor.yml lets only one `start` and one `watch` run at a time. Each writes
+its own state file, so they never undo each other.
 """
 from __future__ import annotations
 
@@ -27,7 +31,7 @@ import json
 import os
 import subprocess
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -38,7 +42,8 @@ import yfinance as yf
 from scripts.report_gate import is_market_holiday
 
 ROOT = Path(__file__).resolve().parents[1]
-STATE_PATH = ROOT / "insights" / "sew_watch_state.json"
+STATE_PATH = ROOT / "insights" / "sew_watch_state.json"  # written by watch only
+CONTEXT_STATE_PATH = ROOT / "insights" / "sew_context_state.json"  # written by start only
 ALERTS_LOG = ROOT / "insights" / "alerts.log"
 EVENTS_LOG = ROOT / "insights" / "sew_events.log"
 CREDIT_CSV = ROOT / "data" / "credit_spread_data.csv"
@@ -66,6 +71,9 @@ HIGH_SESSIONS = 252
 CHECK_SECONDS = 300
 FRESH_MINUTES = 30
 BLIND_CHECKS = 6
+MIN_COVERAGE = 0.8
+# Yahoo needs a few minutes to show the first bar of the day.
+FIRST_CHECK_DELAY = pd.Timedelta(minutes=5)
 START_WINDOW = pd.Timedelta(hours=8)
 
 # Subjects that could not be sent. The run ends red, so GitHub sends its own mail.
@@ -85,6 +93,15 @@ def session_bounds(day: date) -> tuple[pd.Timestamp, pd.Timestamp] | None:
     start = pd.Timestamp(f"{day} 09:30", tz=NEW_YORK)
     end = pd.Timestamp(f"{day} {'13:00' if early else '16:00'}", tz=NEW_YORK)
     return start, end
+
+
+def last_closed_session(now: pd.Timestamp) -> tuple[pd.Timestamp, pd.Timestamp]:
+    day = now.tz_convert(NEW_YORK).date()
+    while True:
+        bounds = session_bounds(day)
+        if bounds is not None and bounds[1] <= now:
+            return bounds
+        day -= timedelta(days=1)
 
 
 def needs_watch(now: pd.Timestamp) -> bool:
@@ -245,16 +262,26 @@ def send_email(subject: str, body: str) -> bool:
     return True
 
 
-def load_state() -> dict:
-    state = {"credit_level": 0, "position_level": 0, "session": None, "shock_level": 0,
-             "blind_sent": False, "checks": 0, "started": False, "drop_step": None}
-    if STATE_PATH.exists():
-        state.update(json.loads(STATE_PATH.read_text(encoding="utf-8")))
+def read_state(path: Path, state: dict) -> dict:
+    """The defaults in `state`, updated with what the file knows about them."""
+    if path.exists():
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        state.update({key: value for key, value in saved.items() if key in state})
     return state
 
 
-def save_state(state: dict) -> None:
-    STATE_PATH.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+def load_state() -> dict:
+    return read_state(STATE_PATH, {
+        "session": None, "shock_level": 0, "blind_sent": False, "checks": 0, "drop_step": None, "closed": None,
+    })
+
+
+def load_context_state() -> dict:
+    return read_state(CONTEXT_STATE_PATH, {"credit_level": 0, "position_level": 0, "started": False})
+
+
+def save_state(path: Path, state: dict) -> None:
+    path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
 
 
 def log_line(now: pd.Timestamp, text: str) -> None:
@@ -271,47 +298,33 @@ def log_event(now: pd.Timestamp, transition: str, event: str, reason: str) -> No
         )
 
 
-def publish() -> bool:
-    """Commit the SEW files and push, keeping whatever the daily report pushed."""
+def publish(*paths: Path) -> bool:
+    """Commit these files and push, keeping whatever others pushed."""
     def git(*args: str) -> bool:
         return subprocess.run(["git", *args], cwd=ROOT).returncode == 0
 
-    git("add", str(STATE_PATH), str(ALERTS_LOG), str(EVENTS_LOG))
+    git("add", *map(str, paths))
     if not git("diff", "--cached", "--quiet"):
         git("commit", "-m", "Update SEW lifecycle log")
     for _ in range(3):
         if git("push"):
             return True
-        if not git("pull", "--rebase"):
+        # Log files keep both sides (merge=union). Elsewhere a conflict is
+        # settled with our own copy, which a rebase calls "theirs".
+        if not git("pull", "--rebase", "-X", "theirs"):
             git("rebase", "--abort")
     print("[SEW] push failed")
     return False
 
 
+def publish_watch(state: dict) -> bool:
+    save_state(STATE_PATH, state)
+    return publish(STATE_PATH, ALERTS_LOG, EVENTS_LOG)
+
+
 # ---------------------------------------------------------------- commands
-def another_run_is_active() -> bool:
-    """True when an older run of this workflow is still going on this branch."""
-    try:
-        response = requests.get(
-            f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}"
-            "/actions/workflows/sew-monitor.yml/runs",
-            params={"status": "in_progress", "branch": os.environ["GITHUB_REF_NAME"]},
-            headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"},
-            timeout=15,
-        )
-        response.raise_for_status()
-        runs = response.json()["workflow_runs"]
-        return any(run["id"] < int(os.environ["GITHUB_RUN_ID"]) for run in runs)
-    except (KeyError, ValueError, requests.RequestException) as error:
-        print(f"[SEW] could not list runs ({type(error).__name__}), going on")
-        return False
-
-
 def start(now: pd.Timestamp) -> bool:
-    if another_run_is_active():
-        print("[SEW] a watch is already running")
-        return False
-    state = load_state()
+    state = load_context_state()
     before = dict(state)
     if not state["started"]:
         state["started"] = send_email(
@@ -321,9 +334,33 @@ def start(now: pd.Timestamp) -> bool:
         )
     check_context(state)
     if state != before:
-        save_state(state)
-        publish()
-    return needs_watch(now)
+        save_state(CONTEXT_STATE_PATH, state)
+        if not publish(CONTEXT_STATE_PATH):
+            raise SystemExit("[SEW] credit and positioning state could not be pushed")
+    return needs_watch(now) or is_unfinished(now, load_state())
+
+
+def is_unfinished(now: pd.Timestamp, state: dict) -> bool:
+    """True when nobody has closed the books on the latest session yet."""
+    return state["closed"] is not None and state["closed"] < str(last_closed_session(now)[0].date())
+
+
+def finish_session(now: pd.Timestamp, state: dict) -> bool:
+    """Count the checks of the latest closed session, and say so if too few."""
+    opening, closing = last_closed_session(now)
+    session = str(opening.date())
+    checks = state["checks"] if state["session"] == session else 0
+    possible = int((closing - opening - FIRST_CHECK_DELAY).total_seconds() // CHECK_SECONDS)
+    if checks < MIN_COVERAGE * possible and not send_email(
+        "⚠️ [SEW] 어젯밤 감시가 충분하지 않았습니다",
+        f"미국 장({session}) 동안 {possible}번 확인해야 하는데 {checks}번만 확인했습니다.\n"
+        "이날은 메일이 없었더라도 시장이 조용했다고 볼 수 없습니다.",
+    ):
+        return False
+    shock = state["shock_level"] if state["session"] == session else 0
+    log_line(now, f"SESSION_END | SEW=WATCH_DONE | session={session} | checks={checks}/{possible} | shock_level={shock}")
+    state["closed"] = session
+    return True
 
 
 def check_once(now: pd.Timestamp, state: dict, blind: int) -> tuple[int, bool]:
@@ -425,32 +462,33 @@ def begin_session(now: pd.Timestamp, state: dict, session: str) -> bool:
 
 def watch(budget_minutes: int, clock=lambda: pd.Timestamp.now(tz="UTC"), sleep=time.sleep) -> None:
     deadline = clock() + pd.Timedelta(minutes=budget_minutes)
-    bounds = session_bounds(clock().tz_convert(NEW_YORK).date())
-    if bounds is None or clock() >= bounds[1]:
-        print("[SEW] the session is over")
-        return
-    opening, closing = bounds
-    # Yahoo needs a few minutes to show the first bar of the day.
-    first_check = opening + pd.Timedelta(minutes=5)
-
     state = load_state()
-    blind = 0
+    if state["closed"] is None:
+        # First run ever: older sessions are not ours to judge.
+        state["closed"] = str(last_closed_session(clock())[0].date())
     unpublished = False
-    while clock() < min(deadline, closing):
-        if clock() < first_check:
-            sleep(min((first_check - clock()).total_seconds(), CHECK_SECONDS))
-            continue
-        cleared = begin_session(clock(), state, str(opening.date()))
-        blind, changed = check_once(clock(), state, blind)
-        if cleared or changed or unpublished:
-            save_state(state)
-            unpublished = not publish()
-        sleep(CHECK_SECONDS)
+    if is_unfinished(clock(), state) and finish_session(clock(), state):
+        unpublished = not publish_watch(state)
 
-    if clock() >= closing:
-        log_line(clock(), f"SESSION_END | SEW=WATCH_DONE | session={state['session']} | checks={state['checks']} | shock_level={state['shock_level']}")
-    save_state(state)
-    if clock() >= first_check and not publish():
+    bounds = session_bounds(clock().tz_convert(NEW_YORK).date())
+    if bounds is not None and clock() < bounds[1]:
+        opening, closing = bounds
+        first_check = opening + FIRST_CHECK_DELAY
+        blind = 0
+        while clock() < min(deadline, closing):
+            if clock() < first_check:
+                sleep(min((first_check - clock()).total_seconds(), CHECK_SECONDS))
+                continue
+            cleared = begin_session(clock(), state, str(opening.date()))
+            blind, changed = check_once(clock(), state, blind)
+            if cleared or changed or unpublished:
+                unpublished = not publish_watch(state)
+            sleep(CHECK_SECONDS)
+        unpublished = unpublished or clock() >= first_check
+        if clock() >= closing:
+            finish_session(clock(), state)
+
+    if unpublished and not publish_watch(state):
         raise SystemExit("[SEW] results could not be pushed")
 
 

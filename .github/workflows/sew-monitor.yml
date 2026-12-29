@@ -2,7 +2,8 @@ name: 24/7 Strategic Early Warning
 
 # GitHub starts scheduled runs hours apart, whatever the cron says. So one run
 # that starts within 8 hours before the US open stays and checks every five
-# minutes until the close. All other runs end after a minute.
+# minutes until the close. Runs that come meanwhile wait in line. All other runs
+# end after a minute.
 on:
   schedule:
     - cron: '*/10 * * * *'
@@ -14,11 +15,9 @@ on:
 
 permissions:
   contents: write
-  actions: read # to see whether a watch is already running
 
 env:
   PYTHONPATH: ${{ github.workspace }}
-  GITHUB_TOKEN: ${{ github.token }}
   RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
   RESEND_FROM: ${{ secrets.RESEND_FROM }}
   RESEND_TO: ${{ secrets.RESEND_TO }}
@@ -26,6 +25,11 @@ env:
 jobs:
   start:
     runs-on: ubuntu-latest
+    # One at a time, the others wait in line. Two groups, so that credit and
+    # positioning are still checked while a watch is running.
+    concurrency:
+      group: sew-start
+      queue: max
     timeout-minutes: 15
     outputs:
       watch: ${{ steps.start.outputs.watch }}
@@ -49,11 +53,16 @@ jobs:
         run: python scripts/sew_watch.py start
 
   # One job may last 6 hours at most, so the watch is handed over twice.
+  # Only one watch runs at a time. A waiting one takes over when it ends, or
+  # stops after a minute when the session is already over.
   watch:
     needs: start
     if: always() && needs.start.outputs.watch == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    concurrency:
+      group: sew-watch
+      queue: max
     strategy:
       max-parallel: 1
       fail-fast: false
