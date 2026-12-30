@@ -237,6 +237,145 @@ class WatchTest(unittest.TestCase):
         self.run_watch("2026-12-28 20:00", mock.Mock(side_effect=ValueError("x")))
         self.assertIn("SESSION_END", (self.folder / "alerts.log").read_text())
 
+    def test_a_short_shock_is_recorded_and_mailed_late_when_mail_was_down(self):
+        def prices(now):
+            self.mail_works = now > utc("2026-12-28 20:30")
+            return SHOCK if now < utc("2026-12-28 20:08") else CALM
+
+        self.run_watch("2026-12-28 20:00", prices)
+        self.assertEqual(self.events()[0][0], "TRIGGERED")
+        self.assertEqual(len(self.mails), 1)
+        self.assertIn("MAIL_SENT", (self.folder / "alerts.log").read_text())
+        self.assertEqual(json.loads((self.folder / "state.json").read_text())["pending"], [])
+
+    def test_a_mail_that_never_went_out_waits_for_the_next_run(self):
+        self.mail_works = False
+        self.run_watch("2026-12-28 20:00", lambda now: SHOCK)
+        self.assertEqual(self.mails, [])
+        self.mail_works = True
+        self.run_watch("2026-12-28 23:00", lambda now: CALM)
+        self.assertEqual(len(self.mails), 1)
+
+    def test_unreadable_credit_and_positioning_mail_once_and_keep_the_levels(self):
+        (self.folder / "context.json").write_text(
+            json.dumps({"credit_level": 1, "position_level": 1, "started": True}))
+        broken = self.folder / "missing.csv"
+        for content in (None, "", "date,HY_OAS,SP500_POS_Z\n", "date,other\n1,2\n"):
+            if content is not None:
+                broken.write_text(content)
+            with mock.patch.multiple(sew_watch, CREDIT_CSV=broken, CONTEXT_CSV=broken):
+                self.assertTrue(sew_watch.start(utc("2026-12-28 14:00")))
+        self.assertEqual(len(self.mails), 1)
+        for name in ("신용 (HY_OAS)", "쏠림 (SP500_POS_Z)"):
+            self.assertIn(name, self.mails[0])
+        log = (self.folder / "alerts.log").read_text()
+        self.assertEqual(log.count("DATA_UNAVAILABLE | HY_OAS in missing.csv: no usable values; SP500_POS_Z in"), 1)
+        state = json.loads((self.folder / "context.json").read_text())
+        self.assertEqual((state["credit_level"], state["position_level"]), (1, 1))
+
+    def log(self):
+        path = self.folder / "alerts.log"
+        return path.read_text() if path.exists() else ""
+
+    def test_only_the_missing_data_is_named_every_day_until_it_is_back(self):
+        good, bad = self.folder / "good.csv", self.folder / "bad.csv"
+        good.write_text("date,HY_OAS,SP500_POS_Z\n" + "2026-12-24,3.5,0.4\n" * 7)
+        bad.write_text("date,HY_OAS,SP500_POS_Z\n" + "2026-12-01,3.5,0.4\n" * 7 + "2026-12-28,,\n")
+        (self.folder / "context.json").write_text(json.dumps({"started": True}))
+        for time, credit in (("28 02:00", bad), ("28 08:00", bad), ("29 02:00", bad), ("29 08:00", good), ("29 09:00", good)):
+            with mock.patch.multiple(sew_watch, CREDIT_CSV=credit, CONTEXT_CSV=good):
+                sew_watch.start(utc(f"2026-12-{time}"))
+        self.assertEqual(self.mails, ["⚠️ [SEW] 데이터 없음: 신용 (HY_OAS)"] * 2)
+        self.assertEqual(self.log().count("HY_OAS in bad.csv: last value is from 2026-12-01"), 2)
+        self.assertEqual(self.log().count("DATA_RESTORED"), 1)
+        self.assertNotIn("SP500_POS_Z", self.log())
+
+    def test_changing_gaps_mail_each_name_once_a_day(self):
+        now, known = utc("2026-12-28 02:00"), sew_watch.load_context_state()
+        credit, position = {"신용 (HY_OAS)": "a"}, {"쏠림 (SP500_POS_Z)": "b"}
+        for missing in (credit, {}, credit, {**credit, **position}, credit, {}, position):
+            sew_watch.report_missing_data(now, known, missing)
+        self.assertEqual([mail[0] for mail in known["pending"]], [
+            "⚠️ [SEW] 데이터 없음: 신용 (HY_OAS)", "⚠️ [SEW] 데이터 없음: 신용 (HY_OAS), 쏠림 (SP500_POS_Z)"])
+        self.assertEqual(self.log().count("DATA_UNAVAILABLE"), 5)
+        self.assertEqual(self.log().count("DATA_RESTORED"), 3)
+        self.assertIn("DATA_RESTORED | SP500_POS_Z\n", self.log())
+        # Four days without mail leave one copy, not four.
+        known = sew_watch.load_context_state()
+        for day in range(4):
+            sew_watch.report_missing_data(now + pd.Timedelta(days=day), known, credit)
+        self.assertEqual(len(known["pending"]), 1)
+
+    def test_dates_with_a_time_zone_do_not_stop_the_start(self):
+        for last, usable in (("2026-12-28T00:00:00Z", True), ("2026-12-28 00:00:00+09:00", True), ("nonsense", False)):
+            values = pd.Series([1.0], index=[last])
+            self.assertEqual(sew_watch.unavailable(utc("2026-12-29 02:00"), values, 1) == "", usable)
+
+    def test_missing_data_is_recorded_when_mail_is_down(self):
+        self.mail_works = False
+        empty = self.folder / "empty.csv"
+        empty.write_text("")
+        with mock.patch.multiple(sew_watch, CREDIT_CSV=empty, CONTEXT_CSV=empty):
+            sew_watch.start(utc("2026-12-28 02:00"))
+        self.assertIn("DATA_UNAVAILABLE", self.log())
+        self.mail_works = True
+        with mock.patch.multiple(sew_watch, CREDIT_CSV=empty, CONTEXT_CSV=empty):
+            sew_watch.start(utc("2026-12-28 03:00"))
+        self.assertEqual(len([mail for mail in self.mails if "데이터 없음" in mail]), 1)
+
+    def test_one_missing_price_is_named_once_and_the_rest_is_watched(self):
+        def prices(now):
+            gone = utc("2026-12-28 15:00") < now < utc("2026-12-28 16:00") or utc("2026-12-28 18:00") < now < utc("2026-12-28 19:00")
+            return {name: move for name, move in CALM.items() if not (gone and name == "WTI")}
+
+        self.run_watch("2026-12-28 14:00", prices, budget=480)
+        self.assertEqual(self.mails, ["⚠️ [SEW] 시세 없음: WTI"])
+        self.assertEqual(self.log().count("DATA_UNAVAILABLE | no usable prices for 30 minutes: WTI"), 2)
+        self.assertIn("DATA_RESTORED | prices are back: WTI", self.log())
+        self.assertIn("checks=77/77", self.log())
+
+    def test_a_short_price_gap_is_not_reported(self):
+        self.run_watch("2026-12-28 14:00", lambda now: {} if now.minute < 20 else CALM, budget=480)
+        self.assertEqual(self.mails, [])
+
+    def test_odd_numbers_count_as_missing(self):
+        odd = self.folder / "odd.csv"
+        for value in ("True", "inf", "-inf", "9" * 400):
+            odd.write_text("date,HY_OAS,SP500_POS_Z\n" + f"2026-12-28,{value},{value}\n" * 7)
+            self.assertTrue(sew_watch.read_column(odd, "HY_OAS").empty, value)
+
+    def test_a_waiting_mail_asks_for_a_watch_after_the_close(self):
+        self.mail_works = False
+        self.run_watch("2026-12-28 20:00", lambda now: SHOCK)
+        self.mail_works = True
+        self.assertTrue(sew_watch.start(utc("2026-12-29 03:00")))
+        self.mails.clear()
+        self.run_watch("2026-12-29 03:01", lambda now: CALM)
+        self.assertEqual(len(self.mails), 1)
+        self.assertFalse(sew_watch.start(utc("2026-12-29 04:00")))
+
+    def test_a_failed_push_in_start_still_asks_for_the_watch(self):
+        output = self.folder / "output"
+        sew_watch.publish.return_value = False
+        self.addCleanup(sew_watch.unpushed.clear)
+        with mock.patch.object(sys, "argv", ["sew_watch.py", "start"]), \
+                mock.patch.dict(sew_watch.os.environ, {"GITHUB_OUTPUT": str(output)}), \
+                mock.patch.object(sew_watch, "needs_watch", return_value=True):
+            with self.assertRaises(SystemExit):
+                sew_watch.main()
+        self.assertEqual(output.read_text(), "watch=true\n")
+
+    def test_wrong_types_in_the_state_fall_back(self):
+        (self.folder / "state.json").write_text('{"pending": null, "shock_level": "x", "checks": 5}')
+        state = sew_watch.load_state()
+        self.assertEqual((state["pending"], state["shock_level"], state["checks"]), ([], 0, 5))
+
+    def test_broken_state_file_does_not_stop_the_watch(self):
+        for content in ("", "{oops", "[]"):
+            (self.folder / "state.json").write_text(content)
+            self.run_watch("2026-12-28 20:00", lambda now: SHOCK)
+        self.assertEqual(len(self.mails), 3)
+
     def test_first_start_mails_once_and_current_data_is_calm(self):
         self.assertTrue(sew_watch.start(utc("2026-12-28 14:00")))
         sew_watch.start(utc("2026-12-28 22:00"))
@@ -350,7 +489,7 @@ class SharedRepositoryTest(unittest.TestCase):
                 starter = self.checkout("starter")
                 readings = {"HY_OAS": pd.Series([4.0, 4.0, 4.0, 4.1, 4.2, 4.3]), "SP500_POS_Z": pd.Series([0.1])}
                 for values in readings.values():
-                    values.index = values.index.astype(str)
+                    values.index = ["2026-12-28"] * len(values)
                 with self.use(starter), mock.patch.object(sew_watch, "read_column", lambda path, column: readings[column]):
                     self.assertTrue(sew_watch.start(now))
             return CALM
