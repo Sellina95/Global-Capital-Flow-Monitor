@@ -17,8 +17,8 @@
     "Industrials": 2.2,
     "Utilities": 6.9
   },
-  "last_processed_date": "2026-12-30",
+  "last_processed_date": "2026-12-31",
   "pending_count": 1,
-  "pending_rank": "Health Care|Consumer Staples|Utilities|Communication Services|Energy|Financials|Industrials",
+  "pending_rank": "Consumer Staples|Health Care|Utilities|Communication Services|Industrials|Energy|Financials",
   "version": 1
 }
