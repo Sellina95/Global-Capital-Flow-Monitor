@@ -1,24 +1,24 @@
 {
   "accepted_rank": "Health Care|Consumer Staples|Utilities|Communication Services|Energy|Industrials",
   "accepted_target_weights": {
-    "Communication Services": 8.4,
-    "Consumer Staples": 5.8,
-    "Energy": 4.2,
-    "Health Care": 6.5,
-    "Industrials": 2.2,
-    "Utilities": 6.9
+    "Communication Services": 0.0,
+    "Consumer Staples": 11.8,
+    "Energy": 0.0,
+    "Health Care": 7.4,
+    "Industrials": 0.0,
+    "Utilities": 1.5
   },
-  "last_action": "RANK_CHANGE_SUPPRESSED",
+  "last_action": "FORCED_DELEVERAGE_ACCEPT",
   "last_output_target_weights": {
-    "Communication Services": 8.4,
-    "Consumer Staples": 5.8,
-    "Energy": 4.2,
-    "Health Care": 6.5,
-    "Industrials": 2.2,
-    "Utilities": 6.9
+    "Communication Services": 0.0,
+    "Consumer Staples": 11.8,
+    "Energy": 0.0,
+    "Health Care": 7.4,
+    "Industrials": 0.0,
+    "Utilities": 1.5
   },
-  "last_processed_date": "2026-12-31",
-  "pending_count": 1,
-  "pending_rank": "Consumer Staples|Health Care|Utilities|Communication Services|Industrials|Energy|Financials",
+  "last_processed_date": "2027-01-01",
+  "pending_count": 0,
+  "pending_rank": "",
   "version": 1
 }
